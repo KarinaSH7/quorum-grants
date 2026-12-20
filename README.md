@@ -3,7 +3,7 @@ Zcash Build Weekend Kazakhstan · Category IV, Governance & Coordination
 
 **Team** — Karina Shalia, solo project lead and product direction. AI disclosure: OpenAI Codex generated the implementation, visual design, test suite and documentation during the weekend. This build replaces an earlier local one-treasury prototype from the same weekend. The QR generator is Kazuhiko Arase's QRCode code as adapted for qrcode-terminal (see vendor and license below).
 
-[Launch Quorum](https://quorum-grants.slimsole1.chatgpt.site/) · [Download the English demo (MP4, 71 seconds, 8.8 MB)](https://raw.githubusercontent.com/KarinaSH7/quorum-grants/955b1d32238d170ed32a1fc2de360d962b203980/Quorum-720.mp4)
+[Try the live round](https://quorum-grants.slimsole1.chatgpt.site/) · [Watch the English demo](https://quorum-grants.slimsole1.chatgpt.site/watch.html) · [Download the MP4](dist/quorum.mp4)
 
 ## Problem and solution
 A grant committee votes for three projects. Someone later substitutes one recipient in a payment request while leaving the amount unchanged. The sponsor can independently compare a proposed Zcash request with the organizer's signed allocation. The decision goes directly to per-project requests without a pooled custody wallet.
@@ -60,10 +60,10 @@ For a second calculation with no Quorum module imports, use the [standalone veri
 
 - Project license for original work — all rights reserved, with permission for hackathon review and evaluation. Third-party components retain their own licenses.
 - Repository — https://github.com/KarinaSH7/quorum-grants
-- Release — Quorum v6. Use the exact commit listed in the submission form.
+- Release — Quorum v7. Use the exact commit listed in the submission form.
 - Demo — provided separately in the Telegram submission. The local walkthrough above reproduces it without a video.
 - App — open [dist/index.html](dist/index.html) locally. [Public app](https://quorum-grants.slimsole1.chatgpt.site/). The offline build works without the hosting service.
-- Prior work — the implementation began during Build Weekend. The optional separate SDK check uses the version pinned in checks/package-lock.json. The English demo uses synthetic narration and captures of the running mobile layout in an animated phone frame.
+- Prior work — the implementation began during Build Weekend. The optional separate SDK check uses the version pinned in checks/package-lock.json. The English demo uses mobile browser captures in an animated phone frame, Blender camera renders, an original synthesized score and synthetic English narration using Kokoro via kokoro-onnx. The optional player includes English captions and a transcript. Only the app at dist/index.html is needed for offline verification.
 
 ## Visual assets and privacy
 

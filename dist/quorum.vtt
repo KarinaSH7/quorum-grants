@@ -1,0 +1,86 @@
+WEBVTT
+
+00:00:01.120 --> 00:00:02.505
+Three student projects.
+
+00:00:02.505 --> 00:00:03.107
+One grant.
+
+00:00:03.107 --> 00:00:05.757
+How do you know the payout matches the vote?
+
+00:00:07.223 --> 00:00:09.643
+With Quorum, every island is a project.
+
+00:00:09.643 --> 00:00:11.193
+Tap one to see its share.
+
+00:00:12.190 --> 00:00:13.411
+Before voting starts,
+
+00:00:13.411 --> 00:00:17.657
+the sponsor checks the budget and addresses, then saves a code privately.
+
+00:00:18.657 --> 00:00:19.996
+Let's back Field Notes.
+
+00:00:19.996 --> 00:00:22.908
+Tap the plus sign to give the team all ten points.
+
+00:00:23.890 --> 00:00:26.081
+See the difference? Their share goes up.
+
+00:00:26.081 --> 00:00:27.505
+The budget stays the same.
+
+00:00:28.490 --> 00:00:30.719
+Close the round and sign the result.
+
+00:00:30.719 --> 00:00:34.743
+The file contains the totals, without anyone's individual ballot.
+
+00:00:35.757 --> 00:00:38.629
+The sponsor can check that file on a second device.
+
+00:00:38.629 --> 00:00:40.714
+For this demo, we'll stay right here.
+
+00:00:41.723 --> 00:00:42.918
+Now, watch closely.
+
+00:00:42.918 --> 00:00:46.439
+We'll move a single zatoshi from one project to another.
+
+00:00:47.457 --> 00:00:48.215
+Same total.
+
+00:00:48.215 --> 00:00:49.041
+Wrong split.
+
+00:00:49.041 --> 00:00:52.418
+Quorum spots both changes and blocks the request.
+
+00:00:53.490 --> 00:00:55.453
+Tap Restore, then verify again.
+
+00:00:55.453 --> 00:00:59.315
+This time, the signature, turnout, and amounts all check out.
+
+00:01:00.323 --> 00:01:04.164
+One Zcash testnet request, with three shielded recipients.
+
+00:01:04.164 --> 00:01:06.614
+Each memo ties a payment to the vote.
+
+00:01:07.623 --> 00:01:09.161
+Let's simulate the batch.
+
+00:01:09.161 --> 00:01:11.622
+Tap again, and Quorum flags a duplicate.
+
+00:01:11.622 --> 00:01:12.791
+No money has moved.
+
+00:01:13.857 --> 00:01:16.374
+Quorum Grants. Know where every vote goes.
+

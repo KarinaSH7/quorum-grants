@@ -28,21 +28,8 @@ let r = sample(),
   timer,
   busy = false;
 const colors = ["var(--solar)", "var(--orchard)", "var(--notes)"];
-const glyphs = [
-  '<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>',
-  '<path d="M12 21V10Q12 3 22 3Q22 13 12 13M12 18Q2 18 2 8Q12 8 12 18Z"/>',
-  '<path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h4"/>',
-];
 function mark(i) {
-  return (
-    '<span class=mark style="color:' +
-    colors[i] +
-    ";--tint:" +
-    colors[i] +
-    '"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-    glyphs[i] +
-    "</svg></span>"
-  );
+  return '<span class="mark"><img alt="" src="data:image/webp;base64,'+lands[i]+'"></span>';
 }
 function setTheme(dark) {
   document.body.classList.toggle("night", dark);
@@ -92,6 +79,7 @@ function view(id, s) {
   for (const t of ["home", "review", "guide"])
     { $(t).classList.toggle("active", id === t); $(t).setAttribute("aria-current", id === t ? "page" : "false"); }
   $("content").innerHTML = "<div class=reveal>" + s + "</div>";
+  if(id!=="home") $("content").insertAdjacentHTML("afterbegin",'<div class=backland aria-hidden=true><div class=sky><i class=moonrise></i>'+valley()+'</div></div>');
   window.scrollTo(0, 0);
 }
 function save(name, text) {
@@ -386,14 +374,16 @@ function verifier(local = false) {
     '<div class="flex title"><h1>Payment verifier</h1><span class=pill>ZIP 321</span></div><p class=room>Check the signed grant decision before handing a request to a testnet wallet.</p>' +
       '<div class="grid room"><article><h2>Review inputs</h2><p>' +
       (local
-        ? "This rehearsal uses the current round’s own code. For independent verification, replace it with the one you received before voting."
-        : "Load a signed record and enter the sponsor code from a separate trusted channel.") +
+        ? "The signed result is already loaded. To check it independently, open Verifier in a fresh tab with your original sponsor code."
+        : "Enter your code and minimum turnout. You can confirm the agenda now and load the signed result later.") +
       "</p>" +
       '<label>Pre-vote sponsor code<input id=trusted class=mono autocomplete=off spellcheck=false placeholder="Signer and terms from a separate channel"></label><label>Minimum ballots required by sponsor<input placeholder="Enter 1–100" type=number id=minimum min=1 max=100 value=1 required></label>' +
       (local?"":'<details class="box room" id=before><summary>Before voting · Review public agenda</summary><p>Get the sponsor code through a separate trusted channel. Enter it and your minimum above, then open the agenda.</p><label>Public agenda<input type=file id=agendaFile accept=".json"></label><button class="wide secondary" id=preview>Review terms</button></details><div aria-live=polite id=locked></div>') +
-      '<label>Signed record · JSON<input type=file id=file accept=".json"></label><small id=filename></small>' +
+      (local?'<details class="alternate"><summary>Load a different record</summary>':'') +
+      '<label>Signed record · JSON<input type=file id=file accept=".json"></label>' +
+      (local?'</details>':'') + '<small id=filename></small>' +
       '<label>Proposed payment request<textarea id=uri rows=5 spellcheck=false placeholder="zcash:?address=…"></textarea></label>' +
-      '<div class=actions><button id=shift>Move 1 zatoshi</button><button id=amount>Alter amount</button><button id=swap>Swap address</button><button id=restore class=link>Restore</button></div><button class="wide primary" id=run>Verify signature & payments →</button></article>' +
+      '<div id=lab>Test the safeguards</div><small>Change a copy of the request. Restore it to verify again.</small><div class=actions><button id=shift>Move 1 zatoshi</button><button id=amount>Alter amount</button><button id=swap>Swap address</button><button id=restore class=link>Restore</button></div><button class="wide primary" id=run>Verify signature & payments →</button></article>' +
       "<aside id=checks aria-live=polite></aside></div><div id=wallet></div>",
   );
   let record = local ? bundle : null,
@@ -526,6 +516,12 @@ function verifier(local = false) {
               value +
               " · received " +
               (actual.get(field) || "missing").slice(0, 128);
+            if(field.startsWith("amount")){
+              const index=Number(field.split(".")[1] || 0);
+              const name=record.data.names[p.outputs[index].i];
+              const amount=(actual.get(field)||"missing").slice(0,80);
+              t.innerHTML="<strong>"+esc(name)+"</strong><span>Signed &nbsp; "+esc(value)+" TAZ</span><span>Proposed &nbsp; "+esc(amount)+" TAZ</span>";
+            }
             el.append(t);
           }
       }
@@ -596,9 +592,10 @@ function renderWallet(p, d) {
     '</select></label><canvas id=qr aria-label="ZIP 321 QR code"></canvas><textarea id=output rows=3 readonly aria-label="Verified URI"></textarea><div class=actions><button class=primary id=copy>Copy request</button><button id=saveURI>Save URI ↓</button></div></article>';
   function updateSimulation() {
     const done = p.outputs.filter((x) => ledger.has(x.memo));
+    $("simstatus").classList.remove("duplicate");
     $("simstatus").textContent =
       done.length +
-      " / " +
+      " of " +
       p.outputs.length +
       " recipients · " +
       fmt(done.reduce((n, x) => n + units(x.amount), 0)) +
@@ -613,6 +610,7 @@ function renderWallet(p, d) {
       updateSimulation();
     } catch (e) {
       updateSimulation();
+      $("simstatus").classList.add("duplicate");
       $("simstatus").append(" · Blocked: " + e.message);
     }
   });
