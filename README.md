@@ -3,10 +3,18 @@ Zcash Build Weekend Kazakhstan · Category IV, Governance & Coordination
 
 **Team** — Karina Shalia, solo project lead and product direction. AI disclosure: OpenAI Codex generated the implementation, visual design, test suite and documentation during the weekend. This build replaces an earlier local one-treasury prototype from the same weekend. The QR generator is Kazuhiko Arase's QRCode code as adapted for qrcode-terminal (see vendor and license below).
 
-[Try the live round](https://quorum-grants.slimsole1.chatgpt.site/) · [Watch the English demo](https://quorum-grants.slimsole1.chatgpt.site/watch.html) · [Download the MP4](dist/quorum.mp4)
+[Try the live round](https://quorum-grants.pages.dev/) · [Watch the English demo](https://quorum-grants.pages.dev/watch.html) · [Download the MP4](dist/quorum.mp4)
 
 ## Problem and solution
 A grant committee votes for three projects. Someone later substitutes one recipient in a payment request while leaving the amount unchanged. The sponsor can independently compare a proposed Zcash request with the organizer's signed allocation. The decision goes directly to per-project requests without a pooled custody wallet.
+
+## Reproduce the one-zatoshi check
+
+In **Verifier**, import fixtures/three.json and paste the contents of fixtures/three.sponsor. Verify, then select **Run tamper checks**. The original must pass first. Each copy goes through the same sponsor verification used for wallet handoff. Save the local JSON report and compare the decision digest. Select **Move 1 zatoshi** to see both changed amounts and the locked export. Fixtures are public examples, not independent proof of sponsor identity.
+
+Run `node checks/challenge.cjs` from this repository. Expect 10, 20 and 29 rejections for one, two and three recipients. Cases include changed, omitted and repeated fields, an unknown required parameter and, when possible, a budget-preserving transfer. These are strict canonical comparisons, not a wallet conformance suite. The report is unsigned and should be reproduced.
+
+Video graphics illustrate the proposed allocation. Opening images and narration are synthetic. No on-chain payment is claimed.
 
 ## Verify the demo in under a minute
 
@@ -62,7 +70,7 @@ For a second calculation with no Quorum module imports, use the [standalone veri
 - Repository — https://github.com/KarinaSH7/quorum-grants
 - Release — Quorum v7. Use the exact commit listed in the submission form.
 - Demo — provided separately in the Telegram submission. The local walkthrough above reproduces it without a video.
-- App — open [dist/index.html](dist/index.html) locally. [Public app](https://quorum-grants.slimsole1.chatgpt.site/). The offline build works without the hosting service.
+- App — open [dist/index.html](dist/index.html) locally. [Public app](https://quorum-grants.pages.dev/). The offline build works without the hosting service.
 - Prior work — the implementation began during Build Weekend. The optional separate SDK check uses the version pinned in checks/package-lock.json. The English demo uses mobile browser captures in an animated phone frame, Blender camera renders, an original synthesized score and synthetic English narration using Kokoro via kokoro-onnx. The optional player includes English captions and a transcript. Only the app at dist/index.html is needed for offline verification.
 
 ## Visual assets and privacy

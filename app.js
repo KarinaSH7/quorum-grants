@@ -484,6 +484,22 @@ function verifier(local = false) {
         '<div class="note mono">Decision SHA-256<br>' +
         decision.digest +
         "</div>";
+      el.insertAdjacentHTML("beforeend",'<div class="note"><h3>Would a change slip through?</h3><p>Test this verified request against altered copies. Runs locally and sends no funds.</p><button id="probe">Run tamper checks</button><div id="probeResult" aria-live="polite"></div></div>');
+      const threshold = policy?.minimum ?? $("minimum").valueAsNumber;
+      bind("probe",async()=>{
+        const out=$("probeResult");
+        out.textContent="Checking each copy…";
+        try {
+          const report=await challengeBatch(record,fp,uri,threshold);
+          if(token!==version || !out.isConnected)return;
+          out.innerHTML='<details open><summary>'+report.blocked.length+' of '+report.blocked.length+' changes blocked</summary><ol>'+report.blocked.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></details><button id="saveChecks">Save check report</button>';
+          bind("saveChecks",()=>save("quorum-checks.json",JSON.stringify(report,null,2)));
+        }catch(e){
+          if(token!==version || !out.isConnected)return;
+          invalidate();
+          el.textContent="Checks incomplete. Export locked. "+e.message;
+        }
+      });
       renderWallet(decision, record.data);
       if (matchMedia("(max-width:800px)").matches) el.scrollIntoView({block:"start"});
       if (local && record === bundle)

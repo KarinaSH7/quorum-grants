@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src data:; script-src 'sha256-VZjnui7HK1ZtpsAZnTEPnf/ezcToUGrsvnTH9ed/hKU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; img-src data:; script-src 'sha256-eHMoHSYLv9Z01Ds3vgWN1yK5/HYZKon6Yem0N+7opb0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <title>Quorum Grants</title>
     <style>
@@ -2603,6 +2603,39 @@ function snapshotToRound({signer,...terms}) {
 }
 if(typeof module!=="undefined") Object.assign(module.exports,{agendaFor,checkAgenda,parseCanonical});
 
+// Use the exact same verification path as wallet handoff. Never broadcast.
+async function challengeBatch(record, trust, uri, minimum) {
+  const valid = await sponsorCheck(record, trust, uri, minimum);
+  const cases = [];
+  const q = new URLSearchParams(uri.split("?")[1]);
+  for (const [field,value] of q) {
+    const index = Number(field.split(".")[1] || 0);
+    const label = record.data.names[valid.outputs[index].i] + " · " + field;
+    const changed = new URLSearchParams(q);
+    changed.set(field, field.startsWith("amount") ? fmt(units(value)+1) :
+      value.slice(0,-1)+(value.endsWith("a")?"b":"a"));
+    const missing = new URLSearchParams(q);
+    missing.delete(field);
+    cases.push([label+" changed","zcash:?"+changed],
+      [label+" omitted","zcash:?"+missing],
+      [label+" repeated",uri+"&"+field+"="+value]);
+  }
+  if(valid.outputs.length>1 && valid.outputs.some(o=>units(o.amount)>1))
+    cases.unshift(["Same budget, one zatoshi reassigned",shiftOne(uri)]);
+  cases.push(["Unknown required parameter",uri+"&req-unknown=1"]);
+  const blocked=[];
+  for(const [label,candidate] of cases){
+    try { await sponsorCheck(record,trust,candidate,minimum); }
+    catch(e){
+      if(!e.message.startsWith("Request mismatch")) throw e;
+      blocked.push(label); continue;
+    }
+    throw Error("Unexpected acceptance: "+label);
+  }
+  return {decision:valid.digest,original:"matched",blocked,network:"testnet",broadcast:false};
+}
+if(typeof module!=="undefined") module.exports.challengeBatch=challengeBatch;
+
 // A layered landscape generated locally. Randomness is decorative and never uses ballot data.
 function valley() {
   let seed = 42, scene = "";
@@ -3167,6 +3200,22 @@ function verifier(local = false) {
         '<div class="note mono">Decision SHA-256<br>' +
         decision.digest +
         "</div>";
+      el.insertAdjacentHTML("beforeend",'<div class="note"><h3>Would a change slip through?</h3><p>Test this verified request against altered copies. Runs locally and sends no funds.</p><button id="probe">Run tamper checks</button><div id="probeResult" aria-live="polite"></div></div>');
+      const threshold = policy?.minimum ?? $("minimum").valueAsNumber;
+      bind("probe",async()=>{
+        const out=$("probeResult");
+        out.textContent="Checking each copy…";
+        try {
+          const report=await challengeBatch(record,fp,uri,threshold);
+          if(token!==version || !out.isConnected)return;
+          out.innerHTML='<details open><summary>'+report.blocked.length+' of '+report.blocked.length+' changes blocked</summary><ol>'+report.blocked.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></details><button id="saveChecks">Save check report</button>';
+          bind("saveChecks",()=>save("quorum-checks.json",JSON.stringify(report,null,2)));
+        }catch(e){
+          if(token!==version || !out.isConnected)return;
+          invalidate();
+          el.textContent="Checks incomplete. Export locked. "+e.message;
+        }
+      });
       renderWallet(decision, record.data);
       if (matchMedia("(max-width:800px)").matches) el.scrollIntoView({block:"start"});
       if (local && record === bundle)

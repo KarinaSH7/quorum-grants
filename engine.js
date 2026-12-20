@@ -381,3 +381,36 @@ function snapshotToRound({signer,...terms}) {
   return {...terms,count:0,totals:[0,0,0]};
 }
 if(typeof module!=="undefined") Object.assign(module.exports,{agendaFor,checkAgenda,parseCanonical});
+
+// Use the exact same verification path as wallet handoff. Never broadcast.
+async function challengeBatch(record, trust, uri, minimum) {
+  const valid = await sponsorCheck(record, trust, uri, minimum);
+  const cases = [];
+  const q = new URLSearchParams(uri.split("?")[1]);
+  for (const [field,value] of q) {
+    const index = Number(field.split(".")[1] || 0);
+    const label = record.data.names[valid.outputs[index].i] + " · " + field;
+    const changed = new URLSearchParams(q);
+    changed.set(field, field.startsWith("amount") ? fmt(units(value)+1) :
+      value.slice(0,-1)+(value.endsWith("a")?"b":"a"));
+    const missing = new URLSearchParams(q);
+    missing.delete(field);
+    cases.push([label+" changed","zcash:?"+changed],
+      [label+" omitted","zcash:?"+missing],
+      [label+" repeated",uri+"&"+field+"="+value]);
+  }
+  if(valid.outputs.length>1 && valid.outputs.some(o=>units(o.amount)>1))
+    cases.unshift(["Same budget, one zatoshi reassigned",shiftOne(uri)]);
+  cases.push(["Unknown required parameter",uri+"&req-unknown=1"]);
+  const blocked=[];
+  for(const [label,candidate] of cases){
+    try { await sponsorCheck(record,trust,candidate,minimum); }
+    catch(e){
+      if(!e.message.startsWith("Request mismatch")) throw e;
+      blocked.push(label); continue;
+    }
+    throw Error("Unexpected acceptance: "+label);
+  }
+  return {decision:valid.digest,original:"matched",blocked,network:"testnet",broadcast:false};
+}
+if(typeof module!=="undefined") module.exports.challengeBatch=challengeBatch;
