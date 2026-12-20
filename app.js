@@ -27,7 +27,7 @@ let r = sample(),
   passes = new Set(),
   timer,
   busy = false;
-const colors = ["#3858ee", "#0e9984", "#aa5dcc"];
+const colors = ["var(--solar)", "var(--orchard)", "var(--notes)"];
 const glyphs = [
   '<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>',
   '<path d="M12 21V10Q12 3 22 3Q22 13 12 13M12 18Q2 18 2 8Q12 8 12 18Z"/>',
@@ -37,42 +37,45 @@ function mark(i) {
   return (
     '<span class=mark style="color:' +
     colors[i] +
-    ";background:" +
+    ";--tint:" +
     colors[i] +
-    '16"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
     glyphs[i] +
     "</svg></span>"
   );
 }
+// Only the public sample and closed decisions may reveal point shares.
 function art() {
-  let lines = "";
-  for (let i = 0; i <= 92; i++) {
-    const t = i / 92;
-    lines +=
-      '<path stroke="hsl(' +
-      (170 + t * 95) +
-      " 99% " +
-      (72 + t * 7) +
-      '%)" d="M-20 ' +
-      (200 - 100 * t) +
-      " C180 " +
-      (420 - 490 * t) +
-      " 270 " +
-      (-280 + 530 * t) +
-      " 460 " +
-      (140 - 50 * t) +
-      " S680 " +
-      (300 - 470 * t) +
-      " 900 " +
-      (-95 + 460 * t) +
-      '"/>';
-  }
-  return (
-    '<svg aria-hidden="true" viewBox="0 0 830 260" preserveAspectRatio="none" fill="none"><g class="ribbon" opacity=".84" stroke-width="1.15">' +
-    lines +
-    "</g></svg>"
-  );
+  const showShares = (demo || bundle) && r.count;
+  let offset = 0;
+  const arcs = showShares ? allocate(r).map((amount,i) => {
+    const fraction = 100 * amount / r.budget;
+    const gap = Math.min(fraction * .1, .65);
+    const segment = amount ? '<circle r="124" pathLength="100" stroke="' + colors[i] +
+      '" stroke-dasharray="' + (fraction - gap) + ' ' + (100-fraction+gap) +
+      '" stroke-dashoffset="-' + offset + '"/>' : "";
+    offset += fraction;
+    return segment;
+  }).join("") : '<circle r="124" stroke="#b99853" stroke-dasharray="2 4"/>';
+  return '<svg class="coin" aria-hidden="true" viewBox="0 0 540 292" fill="none">' +
+    '<g transform="translate(282 146)"><g stroke="#e6bc64" stroke-opacity=".22">' +
+    [142,170,210,258,320].map(x=>'<circle r="'+x+'"/>').join("") +
+    '</g><g transform="rotate(-90)" stroke-width="4">' + arcs +
+    '</g><circle r="132" stroke="#ebcd87" stroke-width="4" stroke-dasharray="1 8.215" opacity=".55" class="orbit"/>' +
+    '<image href="data:image/webp;base64,COIN_DATA" x="-122" y="-122" width="244" height="244" class="medal"/></g></svg>';
 }
+function setTheme(dark) {
+  document.body.classList.toggle("night", dark);
+  const label = dark ? "Switch to light theme" : "Switch to dark theme";
+  $("theme").title = label;
+  $("theme").setAttribute("aria-label", label);
+}
+try { setTheme(localStorage.getItem("quorum.theme") !== "light"); } catch { setTheme(true); }
+$("theme").onclick = () => {
+  const dark = !document.body.classList.contains("night");
+  setTheme(dark);
+  try { localStorage.setItem("quorum.theme", dark ? "dark" : "light"); } catch {}
+};
 function tell(s) {
   clearTimeout(timer);
   $("toast").textContent = s;
@@ -107,7 +110,7 @@ function exit() {
 }
 function view(id, s) {
   for (const t of ["home", "review", "guide"])
-    $(t).classList.toggle("active", id === t);
+    { $(t).classList.toggle("active", id === t); $(t).setAttribute("aria-current", id === t ? "page" : "false"); }
   $("content").innerHTML = "<div class=reveal>" + s + "</div>";
   window.scrollTo(0, 0);
 }
@@ -179,14 +182,14 @@ function home() {
       esc(r.title) +
       "</h1><div class=meta>" +
       (demo ? "Sample round" : "Supervised round") +
-      " &nbsp; / &nbsp; " +
+      " · " +
       r.count +
-      ' ballots &nbsp; / &nbsp; 10 points per voter</div></div><span class="pill ok">' +
+      ' ballots · 10 points per voter</div></div><span class="pill ok">' +
       (closed ? "Decision signed" : "Voting open") +
       "</span></div>" +
       "<div class=hero>" +
       art() +
-      "<p>Grant pool</p><div class=number>" +
+      '<p>Zcash testnet · Grant pool</p><div class="number ' + (fmt(r.budget).length > 6 ? "longAmount" : "") + '">' +
       fmt(r.budget) +
       " <span>TAZ</span></div><div class=actions>" +
       (closed
@@ -196,7 +199,9 @@ function home() {
           ">Cast a ballot →</button><button class=ghost id=seal " +
           (r.count ? "" : "disabled") +
           ">Close & sign</button>") +
-      "</div></div>" +
+      "</div><small class=hint>" +
+      (closed ? "Review each recipient before opening a wallet." : demo ? "Try a vote or sign the sample. No funds will move." : "Each voter needs a private, single-use pass.") +
+      "</small></div>" +
       "<div class=grid><article>" +
       (demo || closed
         ? rows() +
@@ -309,14 +314,27 @@ function ballot() {
             '">+</button></div></div>',
         )
         .join("") +
-      '<div class=note role=status id=remaining></div><button class="wide primary" id=submit>Submit ballot</button>',
+      '<div class=note role=status id=remaining></div><div id=impact hidden></div><button class="wide primary" id=submit>Submit ballot</button>',
   );
   function update() {
     const left = 10 - points.reduce((a, b) => a + b);
     $("remaining").textContent = left
       ? left + " points remaining"
-      : "All points allocated";
+      : "All 10 points allocated";
     $("submit").disabled = !!left;
+    $("remaining").style.setProperty("--spent", (10-left)/10);
+    const impact = $("impact");
+    impact.hidden = !demo || !!left;
+    if (!impact.hidden) {
+      const after = allocate({...r, count:r.count+1, totals:r.totals.map((v,i)=>v+points[i])});
+      const before = allocate(r);
+      impact.innerHTML = "<p>How your ballot changes the split</p>" +
+        after.map((v,i) => {
+          const delta = v - before[i];
+          return '<div class="flex"><span>' + esc(r.names[i]) + '</span><b>' +
+            (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)) + " TAZ</b></div>";
+        }).join("");
+    }
     points.forEach((v, i) => {
       $("p" + i).textContent = v;
       $("m" + i).disabled = !v;
@@ -465,9 +483,9 @@ function verifier(local = false) {
         ? "This rehearsal uses the current round’s own code. For independent verification, replace it with the one you received before voting."
         : "Load a signed record and enter the sponsor code from a separate trusted channel.") +
       "</p>" +
-      '<label>Signed record · JSON<input type=file id=file accept=".json"></label><small id=filename></small><label>Pre-vote sponsor code<input id=trusted class=mono maxlength=129 placeholder="Signer and terms from a separate channel"></label><label>Minimum ballots required by sponsor<input type=number id=minimum min=1 max=100 value=1 required></label>' +
-      '<label>Proposed payment request<textarea id=uri maxlength=4096 rows=5 spellcheck=false placeholder="zcash:?address=…"></textarea></label>' +
-      '<div class=actions><button id=amount>Alter amount</button><button id=swap>Swap address</button><button id=restore class=link>Restore</button></div><button class="wide primary" id=run>Verify signature & payments →</button></article>' +
+      '<label>Signed record · JSON<input type=file id=file accept=".json"></label><small id=filename></small><label>Pre-vote sponsor code<input id=trusted class=mono autocomplete=off spellcheck=false placeholder="Signer and terms from a separate channel"></label><label>Minimum ballots required by sponsor<input placeholder="Enter 1–100" type=number id=minimum min=1 max=100 value=1 required></label>' +
+      '<label>Proposed payment request<textarea id=uri rows=5 spellcheck=false placeholder="zcash:?address=…"></textarea></label>' +
+      '<div class=actions><button id=shift>Move 1 zatoshi</button><button id=amount>Alter amount</button><button id=swap>Swap address</button><button id=restore class=link>Restore</button></div><button class="wide primary" id=run>Verify signature & payments →</button></article>' +
       "<aside id=checks aria-live=polite></aside></div><div id=wallet></div>",
   );
   let record = local ? bundle : null,
@@ -481,9 +499,10 @@ function verifier(local = false) {
       step(2, "Decision", "Check signature and minimum turnout.", "") +
       step(3, "Wallet request", "Recalculate the exact ZIP 321 request.", "");
     $("run").disabled = !record;
-    $("amount").disabled = $("swap").disabled = $("restore").disabled = !record;
+    $("shift").disabled = $("amount").disabled = $("swap").disabled = $("restore").disabled = !record;
   }
   $("trusted").value = local ? sponsor : "";
+  if (!local) $("minimum").value = "";
   $("uri").value = original;
   $("filename").textContent = local ? "Loaded from this session" : "";
   $("minimum").oninput = $("trusted").oninput = $("uri").oninput = invalidate;
@@ -493,6 +512,7 @@ function verifier(local = false) {
     record = null;
     original = "";
     $("trusted").value = "";
+    $("minimum").value = "";
     $("uri").value = "";
     $("filename").textContent = "";
     invalidate();
@@ -522,6 +542,7 @@ function verifier(local = false) {
       uri = $("uri").value,
       fp = $("trusted").value.trim();
     try {
+      check(uri.length <= 4096, "Payment request is too long.");
       const decision = await sponsorCheck(record, fp, uri, $("minimum").valueAsNumber);
       if (token !== version || !el.isConnected) return;
       el.innerHTML =
@@ -550,6 +571,7 @@ function verifier(local = false) {
         decision.digest +
         "</div>";
       renderWallet(decision, record.data);
+      if (matchMedia("(max-width:800px)").matches) el.scrollIntoView({block:"start"});
       if (local && record === bundle)
         el.insertAdjacentHTML(
           "afterbegin",
@@ -561,8 +583,10 @@ function verifier(local = false) {
         '<span class="pill warn">Request blocked</span><h2 class=room>Do not pay</h2><div class="result warn">' +
         esc(e.message) +
         "</div><p class=room>The wallet export is locked. Check the original terms and turnout policy with the sponsor.</p>";
+      if (matchMedia("(max-width:800px)").matches) el.scrollIntoView({block:"start"});
       if (e.message.startsWith("Request mismatch")) {
         const p = await plan(record, fp.slice(0,64));
+        if (token !== version || !el.isConnected) return;
         if (token !== version || !el.isConnected) return;
         const actual = new URLSearchParams(uri.split("?")[1] || ""),
           expected = new URLSearchParams(p.batch.split("?")[1]);
@@ -574,7 +598,7 @@ function verifier(local = false) {
             const t = document.createElement("div");
             t.className = "note mono";
             t.textContent =
-              field +
+              (field.startsWith("amount") ? "Amount for " + record.data.names[p.outputs[Number(field.split(".")[1] || 0)].i] : field) +
               " · expected " +
               value +
               " · received " +
@@ -588,6 +612,11 @@ function verifier(local = false) {
   bind("restore", () => {
     $("uri").value = original;
     invalidate();
+  });
+  bind("shift", () => {
+    invalidate();
+    $("uri").value = shiftOne(original);
+    return run();
   });
   bind("amount", () => {
     $("uri").value = original.replace(

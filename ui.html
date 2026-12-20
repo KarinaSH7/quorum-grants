@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; img-src data:; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
-    <title>Quorum — Grant allocation</title>
+    <title>Quorum — Zcash grant allocation</title>
     <style>
       * {
         box-sizing: border-box;
@@ -666,34 +666,142 @@
           transition: none !important;
         }
       }
+      body {
+        --ink:#171816;--muted:#5c605d;--bg:#f5f5f0;--panel:#fff;--soft:#f0f1eb;--rule:#dedfd8;
+        --gold:#ffc34c;--blue:#885100;--solar:#a76200;--orchard:#007562;--notes:#6064b0;
+        --surface:#151615;--on:#fff;--edge:#bfc3bb;
+        font-family:"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+        transition:background-color .24s,color .2s;
+      }
+      body.night {
+        color-scheme:dark;
+        --ink:#f4f4ef;--muted:#aaafa9;--bg:#080909;--panel:#121313;--soft:#1e201f;
+        --rule:#2a2d2c;--gold:#ffc34c;--blue:#ffd478;--solar:#ffc34c;--orchard:#5cd7b0;--notes:#aaadfb;
+        --surface:#f0f2ea;--on:#141510;--edge:#50534d;
+      }
+      header,article,aside,details.box,dialog,button {background:var(--panel)}
+      header{background:var(--bg)}
+      .brand{font-weight:720;letter-spacing:-1.35px;font-size:25px}
+      .brand svg{transition:transform .48s cubic-bezier(.2,.9,.2,1)}
+      .brand:hover svg{transform:rotate(-12deg)}
+      .tab{padding:4px;border-radius:15px;border:1px solid var(--rule)}
+      .tab button{min-height:34px;padding:7px 17px}
+      .tab button.active,.secondary,.note,.step em,.pill,.bar,.banner{background:var(--soft);color:var(--ink)}
+      .tab button.active{box-shadow:inset 0 0 0 1px var(--rule);font-weight:600}
+      button{min-height:44px;font-weight:550;position:relative;transition:transform .18s cubic-bezier(.2,.75,.4,1),background-color .18s,border-color .2s,box-shadow .2s}
+      button.dark{background:var(--surface);color:var(--on)}
+      button.dark:hover{background:var(--surface);box-shadow:0 4px 16px #0002}
+      button.primary,.hero button:not(.ghost),.step.current em{color:#231a08;background:var(--gold);box-shadow:inset 0 1px 0 #ffffff70,0 2px 4px #0001}
+      button.primary:hover,.hero button:not(.ghost):hover{background:#ffd27b;box-shadow:0 4px 18px #f4b44230}
+      button:hover,.tab button:not(.active):hover{background:var(--soft);color:var(--ink)}
+      @media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px)}}
+      button:not(:disabled):active{transform:translateY(1px) scale(.965);transition-duration:75ms}
+      button:focus-visible,summary:focus-visible,input:focus,select:focus,textarea:focus{outline-color:var(--solar)}
+      #theme{width:44px;padding:0;border-radius:50%;background:transparent}
+      #theme svg{transition:transform .38s ease}
+      #theme:hover svg{transform:rotate(35deg)}
+      .night .moon,body:not(.night) .sun{display:none}
+      .ok,.step.done em,.result.ok{background:#dcf5e9;color:#126447}
+      .night .ok,.night .step.done em,.night .result.ok{background:#163126;color:#8fe8bf}
+      .night .warn,.night .result.warn{background:#391f1a;color:#ffb5a1}
+      .night .error{color:#ffae96}
+      footer button,.link,.label{color:var(--blue)}
+      .hero{background:radial-gradient(ellipse at 76% 50%,#48331a 0%,#211e17 24%,transparent 56%),#141514;border:1px solid #383629;border-radius:22px;padding:27px 34px;margin:22px 0 20px}
+      .hero .coin{width:56%;height:115%;top:-7%;right:0;mask-image:linear-gradient(90deg,transparent,#000 20%)}
+      .orbit{animation:turn 4s cubic-bezier(.1,.7,.2,1) both}
+      @keyframes turn{from{transform:rotate(-68deg);opacity:.15}to{transform:rotate(0);opacity:.85}}
+      .hero p,.hero small,.hero .number span{color:#d5d2c7}
+      .hero .number{margin:3px 0 14px;font-weight:520;letter-spacing:-.065em}
+      .hero .number span{font-size:.36em}
+      .hint{display:block;margin-top:13px}
+      .hero .ghost:hover{color:white}
+      .hero button{padding:10px 19px}
+      .bar{height:8px;border-radius:9px;gap:3px}
+      .bar i{animation:grow .65s cubic-bezier(.15,.72,.21,1) both;transform-origin:left;transition:none}
+      @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+      .entry{border-color:var(--rule);padding:15px 0}
+      .mark{background:color-mix(in srgb,var(--tint) 13%,transparent);border-radius:50%}
+      .mono{color:var(--muted)}
+      .step{padding:20px 0 7px}
+      .step h3{font-weight:570}
+      .step.current em{animation:arrive .45s ease-out}
+      @keyframes arrive{from{transform:scale(.8)}to{transform:scale(1)}}
+      .line{margin:16px 0}
+      .link:hover,footer button:hover{background:transparent;text-decoration:underline;text-underline-offset:4px}
+      dialog{border:1px solid var(--rule);box-shadow:0 28px 110px #0005}
+      dialog::backdrop{background:#03060499}
+      input,select,textarea{background:var(--bg);border-color:var(--edge);color:var(--ink)}
+      input::placeholder,textarea::placeholder{color:var(--muted)}
+      .controls button{width:42px;min-height:42px;border-radius:50%}
+      #remaining{position:relative;overflow:hidden}
+      #remaining:after{content:"";position:absolute;bottom:0;left:0;right:0;height:4px;background:var(--solar);transform-origin:left;transform:scaleX(var(--spent,0));transition:transform .2s}
+      #toast{background:var(--surface);color:var(--on);box-shadow:0 7px 28px #0003;width:max-content;max-width:92%}
+      #wallet .entry>b{white-space:nowrap}
+      #wallet .entry .name>div{min-width:0}
+      #checks .result{animation:enter .22s ease-out}
+      @media(max-width:850px){.tools .pill{display:none}.tab button{padding:7px 10px}}
+      @media(max-width:800px){.hero .coin{width:54%;opacity:.85}.hero .actions{margin-top:15px}.hero{padding:22px}.hero .hint{max-width:60%}}
+      @media(max-width:580px){
+        nav{gap:10px}.tab button{padding:8px 2px;font-size:13px}
+        .brand{font-size:21px;gap:4px}.brand svg{width:31px}
+        .tools button{min-height:39px;font-size:13px}#theme{width:39px}
+        .hero .coin{width:53%;height:138px;right:-4%;top:-6px;opacity:.88}
+        .hero .number{font-size:clamp(29px,9vw,43px);max-width:100%}
+        .hero:has(.longAmount) .coin{display:none}
+        .hero .hint{max-width:100%;line-height:1.4}
+        .hero .actions{margin-top:24px;gap:7px}.hero button{flex:1;padding:10px 5px;font-size:13px}
+        .hero p{font-size:12px}.title:has(.meta){position:relative}.title .pill{font-size:11px}
+        .meta{margin-top:5px}.grid{gap:14px}
+        #wallet .entry{align-items:flex-start;flex-direction:column}
+        .controls button{width:38px;min-height:40px}
+        .entry h3{overflow-wrap:anywhere}
+        input,select,textarea,input.mono{font-size:16px}
+      }
+      @media(prefers-reduced-motion:reduce){*::before,*::after{animation:none!important;transition:none!important}}
+      #impact{font-size:13px;padding-top:12px;animation:enter .25s}
+      #impact .flex{padding:3px 0}
+      #impact b{white-space:nowrap}
+      .medal{animation:mint .85s cubic-bezier(.18,.72,.25,1) both;transform-origin:0 0}
+      @keyframes mint{from{transform:rotate(-14deg) scale(.9);opacity:.1}to{transform:rotate(0) scale(1);opacity:1}}
+      .hero .coin{height:100%;top:0;right:0;width:50%}
+      .hero .number.longAmount{font-size:clamp(28px,4vw,52px)}
+      .hero .coin{--solar:#ffc34c;--orchard:#5cd7b0;--notes:#aaadfb}
+      @media(max-width:800px){.hero .coin{width:50%}}
+      @media(max-width:580px){.hero .coin{width:63%;height:112px;top:-2px;right:-9%;opacity:1}.hero .hint{max-width:100%}.hero .number.longAmount{font-size:clamp(22px,7.6vw,35px)}}
+      @media(max-width:420px){
+        .hero{padding:20px 16px}
+        .hero .actions{margin-top:28px}
+        .hero button{min-height:44px}
+        .hero .hint{font-size:12px}
+        .hero .coin{top:0}
+        .brand{font-size:20px}
+        #impact .flex{flex-wrap:wrap}
+      }
+      .hero .coin{pointer-events:none}
+      @media(min-width:581px) and (max-width:1000px){
+        .hero .number.longAmount{font-size:clamp(24px,4.4vw,40px)}
+      }
+      #wallet .entry>.name{max-width:100%}
+      #wallet .entry .mono{overflow-wrap:anywhere}
+      #checks .mono{word-break:break-word}
+      @media(max-width:800px){#checks{scroll-margin-top:12px}}
     </style>
   </head>
-  <body>
+  <body class="night">
     <header>
       <nav class="wrap">
         <div class="brand">
-          <svg
-            width="33"
-            height="33"
-            viewBox="0 0 36 36"
-            fill="none"
-            stroke="#304ce8"
-            stroke-width="5"
-          >
-            <circle cx="17" cy="17" r="13" />
-            <path
-              d="M14 19L31 32M9 22Q5 9 19 9"
-              stroke-linecap="round"
-              stroke-width="3"
-            /></svg
-          >Quorum
+<svg aria-hidden="true" viewBox="0 0 48 48" width="39" height="39">
+          <path fill="#ffbf39" d="M23 1 43 12v22l-7 4-6-6 5-3V17l-12-7-12 7v13l12 7 3-2 6 6-9 6L3 35V12Z"/>
+          <path fill="currentColor" d="m23 15 8 5v6l-3 2 16 14-6 4-20-18v-8Z"/>
+          </svg>Quorum
         </div>
         <div class="tab">
           <button id="home">Round</button><button id="review">Verifier</button
           ><button id="guide">How it works</button>
         </div>
         <div class="tools">
-          <span class="pill">Testnet</span
+          <button id="theme" aria-label="Switch to light theme" title="Switch to light theme"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M20.9 14A9 9 0 0 1 10 3.1 9 9 0 1 0 20.9 14Z"/></svg></button
           ><button class="dark" id="create">＋ New round</button>
         </div>
       </nav>

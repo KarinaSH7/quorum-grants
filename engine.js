@@ -343,3 +343,16 @@ async function sponsorCheck(record, trust, uri, minimum) {
   return result;
 }
 if (typeof module !== "undefined") Object.assign(module.exports, { mandate, sponsorCheck });
+
+// Produce a deliberately wrong test request. Never used for wallet export.
+function shiftOne(uri) {
+  const q = new URLSearchParams(uri.split("?")[1] || "");
+  const keys = [...q.keys()].filter(k => /^amount(?:\.[12])?$/.test(k));
+  const from = keys.find(k => units(q.get(k)) > 1);
+  const to = keys.find(k => k !== from);
+  check(from && to, "This example needs two funded recipients and a spare zatoshi.");
+  q.set(from, fmt(units(q.get(from)) - 1));
+  q.set(to, fmt(units(q.get(to)) + 1));
+  return "zcash:?" + q;
+}
+if (typeof module !== "undefined") module.exports.shiftOne = shiftOne;

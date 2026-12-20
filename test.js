@@ -260,3 +260,21 @@ test("valid re-signing cannot change the sponsor's original terms", async () => 
     await a.rejects(sponsorCheck(changed,code,p.batch,1),/different terms/);
   }
 });
+const { shiftOne } = require("./engine");
+test("one zatoshi moved with the same recipients and total is rejected", async () => {
+  const { b,p,pin } = await fixture();
+  const changed = shiftOne(p.batch);
+  const q = new URLSearchParams(changed.split("?")[1]);
+  a.deepEqual(["amount","amount.1","amount.2"].map(k=>units(q.get(k))), [57499999,42500001,25000000]);
+  await a.rejects(sponsorCheck(b,await mandate(r,pin),changed,20), /mismatch/);
+});
+test("tiny, single or malformed amounts do not create a redistribution", () => {
+  for (const s of ["amount=1","amount=0.00000001&amount.1=0.00000001","amount=NaN&amount.1=1"])
+    a.throws(()=>shiftOne("zcash:?"+s));
+});
+test("sponsor code and payment request must match in full", async () => {
+  const {b,p,pin} = await fixture();
+  const code = await mandate(r,pin);
+  await a.rejects(sponsorCheck(b,code+"00",p.batch,1));
+  await a.rejects(sponsorCheck(b,code,p.batch+"&amount=1",1));
+});
