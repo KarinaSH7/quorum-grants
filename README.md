@@ -3,6 +3,8 @@ Zcash Build Weekend Kazakhstan · Category IV, Governance & Coordination
 
 **Team** — Karina Shalia, solo project lead and product direction. AI disclosure: OpenAI Codex generated the implementation, visual design, test suite and documentation during the weekend. This build replaces an earlier local one-treasury prototype from the same weekend. The QR generator is Kazuhiko Arase's QRCode code as adapted for qrcode-terminal (see vendor and license below).
 
+[Launch Quorum](https://quorum-grants.slimsole1.chatgpt.site/) · [Download the English demo (MP4, 71 seconds, 8.8 MB)](https://raw.githubusercontent.com/KarinaSH7/quorum-grants/955b1d32238d170ed32a1fc2de360d962b203980/Quorum-720.mp4)
+
 ## Problem and solution
 A grant committee votes for three projects. Someone later substitutes one recipient in a payment request while leaving the amount unchanged. The sponsor can independently compare a proposed Zcash request with the organizer's signed allocation. The decision goes directly to per-project requests without a pooled custody wallet.
 
