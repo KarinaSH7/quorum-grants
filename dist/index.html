@@ -1,0 +1,3110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-UWlpuwt13C0Cw0PcrHOSQsgFZsj/CxAYqDf7cxfd2W0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>Quorum — Grant allocation</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --ink: #151a2a;
+        --muted: #636b7b;
+        --rule: #e0e4ea;
+        --blue: #304ce8;
+        --bg: #f6f7fa;
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          Inter,
+          "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        cursor: pointer;
+        background: white;
+        border: 1px solid var(--rule);
+        border-radius: 11px;
+        min-height: 42px;
+        padding: 9px 16px;
+        transition:
+          transform 0.16s,
+          background 0.18s,
+          box-shadow 0.18s;
+        font-size: 14px;
+        font-weight: 550;
+      }
+      button:hover {
+        box-shadow: 0 3px 10px #12214410;
+        background: #f5f7ff;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:disabled {
+        opacity: 0.44;
+        pointer-events: none;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: 3px solid #8095ff;
+        outline-offset: 2px;
+      }
+      button.dark {
+        background: var(--ink);
+        color: white;
+        border-color: transparent;
+      }
+      button.primary {
+        background: var(--blue);
+        color: white;
+        border-color: transparent;
+        box-shadow:
+          inset 0 1px 1px #ffffff40,
+          0 3px 6px #243ecc22;
+      }
+      button.primary:hover,
+      button.dark:hover {
+        background: #213ad0;
+      }
+      svg {
+        flex-shrink: 0;
+        vertical-align: middle;
+      }
+      .wrap {
+        width: min(1120px, 92%);
+        margin: auto;
+      }
+      .flex,
+      nav,
+      .brand,
+      .tools,
+      .tab,
+      .actions,
+      .entry,
+      .meta,
+      .name,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .flex,
+      nav,
+      footer,
+      .entry {
+        justify-content: space-between;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--rule);
+      }
+      nav {
+        height: 76px;
+      }
+      .brand {
+        font-size: 24px;
+        font-weight: 690;
+        letter-spacing: -1.2px;
+        gap: 8px;
+      }
+      .tab {
+        gap: 4px;
+      }
+      .tab button {
+        color: var(--muted);
+        border: none;
+        background: transparent;
+      }
+      .tab button.active {
+        background: #eef1fc;
+        color: #293fbd;
+      }
+      .pill {
+        font-size: 12px;
+        font-weight: 560;
+        border-radius: 22px;
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        padding: 5px 10px;
+        color: #3d5065;
+        background: #edf0f6;
+        white-space: nowrap;
+      }
+      .pill:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .ok {
+        color: #00654e;
+        background: #d7f7e9;
+      }
+      .warn {
+        color: #9d321f;
+        background: #ffece6;
+      }
+      main {
+        padding-top: 38px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(30px, 3.4vw, 46px);
+        font-weight: 590;
+        letter-spacing: -0.055em;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.035em;
+        font-weight: 600;
+      }
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      small,
+      .muted,
+      p,
+      footer {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      small,
+      footer {
+        font-size: 12px;
+      }
+      .meta {
+        margin: 9px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: linear-gradient(110deg, #101c45 4%, #172e89 54%, #2647cf);
+        border-radius: 24px;
+        color: white;
+        padding: 32px 36px;
+        margin: 26px 0 22px;
+      }
+      .hero > svg {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 74%;
+        height: 100%;
+        z-index: -1;
+        mask-image: linear-gradient(90deg, transparent, #000 45%);
+      }
+      .hero p,
+      .hero small {
+        color: #d6e3ff;
+      }
+      .number {
+        font-size: clamp(44px, 5.5vw, 72px);
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: -0.055em;
+        margin: 4px 0 23px;
+        overflow-wrap: anywhere;
+      }
+      .number span {
+        font-size: 23px;
+        color: #bccfff;
+        letter-spacing: -0.02em;
+      }
+      .hero button {
+        border: 0;
+        color: #101b37;
+      }
+      .hero .ghost {
+        color: white;
+        background: #ffffff16;
+        border: 1px solid #ffffff38;
+      }
+      .hero .ghost:hover {
+        background: #ffffff28;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+        gap: 22px;
+      }
+      article,
+      aside,
+      details.box {
+        background: white;
+        border: 1px solid var(--rule);
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 3px 8px #1c326204;
+        min-width: 0;
+      }
+      .bar {
+        display: flex;
+        gap: 4px;
+        overflow: hidden;
+        height: 13px;
+        border-radius: 5px;
+        margin: 22px 0 10px;
+        background: #f4f5fa;
+      }
+      .bar i {
+        border-radius: 3px;
+        transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .entry {
+        padding: 18px 0;
+        border-bottom: 1px solid #edf0f4;
+      }
+      .entry:last-child {
+        border: 0;
+        padding-bottom: 0;
+      }
+      .name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        flex-shrink: 0;
+      }
+      .right {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .right b {
+        font-size: 17px;
+        font-weight: 590;
+        letter-spacing: -0.02em;
+      }
+      .pct {
+        font-size: 13px;
+        font-weight: 550;
+        color: var(--muted);
+        margin-left: auto;
+        padding-right: 16px;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 13px;
+        position: relative;
+        padding: 18px 0 3px;
+      }
+      .step em {
+        border-radius: 50%;
+        width: 29px;
+        height: 29px;
+        font: 550 13px/29px system-ui;
+        text-align: center;
+        background: #f0f2f7;
+        color: #6e778b;
+      }
+      .step.current em {
+        background: #304ce8;
+        color: white;
+      }
+      .step.done em {
+        background: #d8f7ec;
+        color: #00654e;
+      }
+      .step p {
+        font-size: 13px;
+        margin-top: 3px;
+      }
+      .step h3 {
+        font-size: 15px;
+      }
+      .wide {
+        width: 100%;
+        margin-top: 20px;
+      }
+      .mono,
+      textarea,
+      code {
+        font:
+          12px/1.6 ui-monospace,
+          Menlo,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        padding: 24px 0 36px;
+        flex-wrap: wrap;
+      }
+      footer button,
+      .link {
+        font-size: 13px;
+        background: transparent;
+        border: 0;
+        color: #304bd7;
+        padding: 2px;
+        min-height: 28px;
+      }
+      dialog {
+        padding: 26px;
+        width: min(520px, 94%);
+        max-height: 91dvh;
+        border: none;
+        border-radius: 22px;
+        box-shadow: 0 25px 120px #060e3540;
+        color: inherit;
+        animation: enter 0.22s;
+      }
+      dialog::backdrop {
+        background: #07133068;
+        backdrop-filter: blur(5px);
+      }
+      dialog p,
+      article > p,
+      aside > p {
+        margin: 10px 0 16px;
+      }
+      .icon {
+        padding: 8px;
+        min-height: 35px;
+        border-radius: 50%;
+      }
+      label {
+        display: block;
+        margin: 15px 0 6px;
+        font-size: 13px;
+        font-weight: 550;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        min-width: 0;
+        display: block;
+        border: 1px solid #ccd2de;
+        border-radius: 10px;
+        padding: 11px;
+        background: white;
+        margin: 6px 0 8px;
+        font-weight: 400;
+        font-size: 15px;
+      }
+      textarea {
+        font-size: 12px;
+        resize: vertical;
+      }
+      input.mono {
+        font-size: 13px;
+      }
+      .note,
+      .result {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #f2f5fc;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+        margin-top: 15px;
+      }
+      .result.ok {
+        background: #e4faf0;
+      }
+      .result.warn {
+        background: #ffede8;
+      }
+      .controls {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+      .controls b {
+        min-width: 21px;
+        text-align: center;
+      }
+      .controls button {
+        min-height: 36px;
+        width: 36px;
+        padding: 0;
+        font-size: 20px;
+      }
+      .actions {
+        flex-wrap: wrap;
+        gap: 9px;
+      }
+      .room {
+        margin-top: 20px;
+      }
+      .hide,
+      [hidden] {
+        display: none !important;
+      }
+      canvas {
+        display: block;
+        margin: 16px auto;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+      }
+      .error {
+        color: #a12424;
+        margin: 12px 0 0;
+        font-size: 14px;
+      }
+      .error:empty {
+        display: none;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 550;
+      }
+      .box {
+        margin-top: 18px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #101b34;
+        color: white;
+        border-radius: 14px;
+        padding: 12px 20px;
+        z-index: 5;
+        text-align: center;
+        pointer-events: none;
+      }
+      .reveal {
+        animation: enter 0.28s ease-out;
+      }
+      .line {
+        border-top: 1px solid var(--rule);
+        margin: 16px 0;
+      }
+      .label {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #52628a;
+        font-weight: 600;
+      }
+      .secondary {
+        background: #f3f5fa;
+        border: 0;
+      }
+      #content {
+        min-height: 65vh;
+      }
+      .banner {
+        background: #e7edff;
+        border-radius: 12px;
+        margin: 20px 0 0;
+        padding: 12px 16px;
+        font-size: 14px;
+        color: #233c96;
+      }
+      .hero .ribbon {
+        animation: sway 10s ease-in-out infinite alternate;
+        transform-origin: center;
+      }
+      @keyframes sway {
+        to {
+          transform: translateY(9px) scaleY(1.07);
+        }
+      }
+      @keyframes enter {
+        from {
+          transform: translateY(7px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      @media (max-width: 800px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          height: auto;
+          flex-wrap: wrap;
+          padding: 15px 0 10px;
+        }
+        .tab {
+          order: 3;
+          width: 100%;
+        }
+        .tab button {
+          flex: 1;
+          padding: 8px 4px;
+          min-height: 36px;
+        }
+        .hero {
+          padding: 24px;
+        }
+        .hero > svg {
+          width: 88%;
+          opacity: 0.75;
+        }
+        .hero .actions {
+          margin-top: 24px;
+        }
+        .hero button {
+          padding: 10px;
+        }
+        .hero > svg {
+          mask-image: linear-gradient(90deg, transparent, #000 65%);
+        }
+        .brand {
+          font-size: 22px;
+        }
+        .tools {
+          gap: 6px;
+        }
+        .tools button {
+          padding: 8px 10px;
+        }
+        main {
+          padding-top: 23px;
+        }
+        .pct {
+          display: none;
+        }
+        article,
+        aside,
+        details.box {
+          padding: 18px;
+        }
+        .mark {
+          width: 34px;
+          height: 36px;
+          border-radius: 11px;
+        }
+        .name {
+          gap: 8px;
+        }
+        .entry {
+          gap: 6px;
+        }
+        .right b {
+          font-size: 14px;
+        }
+        h3 {
+          font-size: 14px;
+        }
+        .title {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .meta {
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .hero {
+          margin: 18px 0;
+        }
+        .wrap {
+          width: 92%;
+        }
+        dialog {
+          padding: 18px;
+        }
+        .entry .mono {
+          font-size: 11px;
+        }
+        .number {
+          font-size: 39px;
+        }
+        .entry .right {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .controls {
+          gap: 5px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <div class="brand">
+          <svg
+            width="33"
+            height="33"
+            viewBox="0 0 36 36"
+            fill="none"
+            stroke="#304ce8"
+            stroke-width="5"
+          >
+            <circle cx="17" cy="17" r="13" />
+            <path
+              d="M14 19L31 32M9 22Q5 9 19 9"
+              stroke-linecap="round"
+              stroke-width="3"
+            /></svg
+          >Quorum
+        </div>
+        <div class="tab">
+          <button id="home">Round</button><button id="review">Verifier</button
+          ><button id="guide">How it works</button>
+        </div>
+        <div class="tools">
+          <span class="pill">Testnet</span
+          ><button class="dark" id="create">＋ New round</button>
+        </div>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div id="content"></div>
+      <footer>
+        <span
+          >Zcash Testnet &nbsp; · &nbsp; Local session &nbsp; · &nbsp; No funds
+          sent</span
+        ><button id="reset">Reload sample round ↗</button>
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="flex">
+        <h2 id="heading"></h2>
+        <button class="icon" aria-label="Close dialog" id="close">✕</button>
+      </div>
+      <div id="body"></div>
+      <div role="alert" class="error" id="error"></div>
+    </dialog>
+    <div role="status" hidden id="toast"></div>
+    <script>const QR=(()=>{const modules={},cache={}; function require(k){if(!cache[k]){let m={};modules[k](m,require);cache[k]=m.exports}return cache[k]}
+modules['./QR8bitByte']=function(module,require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+modules['./QRBitBuffer']=function(module,require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+modules['./QRErrorCorrectLevel']=function(module,require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+modules['./QRMaskPattern']=function(module,require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+modules['./QRMath']=function(module,require){
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+modules['./QRMode']=function(module,require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+modules['./QRPolynomial']=function(module,require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+modules['./QRRSBlock']=function(module,require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+modules['./QRUtil']=function(module,require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+modules['./index']=function(module,require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+return require('./index')})();
+const sampleAddress =
+  "ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez";
+function check(ok, msg) {
+  if (!ok) throw Error(msg);
+}
+function addressOK(s) {
+  if (typeof s !== "string" || !/^ztestsapling1[a-z0-9]{75}$/.test(s))
+    return false;
+  const alphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l",
+    hrp = [..."ztestsapling"].map((x) => x.charCodeAt(0));
+  const data = [...s.slice(13)].map((c) => alphabet.indexOf(c));
+  if (data.includes(-1) || data[68] & 1) return false;
+  let c = 1;
+  for (let v of [
+    ...hrp.map((x) => x >> 5),
+    0,
+    ...hrp.map((x) => x & 31),
+    ...data,
+  ]) {
+    let b = c >>> 25;
+    c = ((c & 33554431) << 5) ^ v;
+    [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3].forEach(
+      (g, i) => {
+        if ((b >> i) & 1) c ^= g;
+      },
+    );
+  }
+  return c === 1;
+}
+function units(s) {
+  check(
+    /^\d{1,3}(\.\d{1,8})?$/.test(s),
+    "Use a positive test amount with up to 8 decimal places.",
+  );
+  let [n, d = ""] = s.split("."),
+    u = +n * 1e8 + Number(d.padEnd(8, "0"));
+  check(u > 0, "Budget is empty.");
+  return u;
+}
+function fmt(n) {
+  return (n / 1e8).toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+const examples = [
+  sampleAddress,
+  "ztestsapling1n65uaftvs2g7075q2x2a04shfk066u3lldzxsrprfrqtzxnhc9ps73v4lhx4l9yfxj46sl0q90k",
+  "ztestsapling1z7rejlpsa98s2rrrfkwmaxu53e4ue0ulcrw0h4x5g8jl04tak0d3mm47vdtahatqrlkngljzurf",
+];
+const utf = (s) => new TextEncoder().encode(s);
+const hex = (b) =>
+  Array.from(new Uint8Array(b), (v) => v.toString(16).padStart(2, "0")).join(
+    "",
+  );
+const hash = async (s) => hex(await crypto.subtle.digest("SHA-256", utf(s)));
+const unhex = (s, n) => {
+  check(
+    typeof s === "string" && s.length === n * 2 && /^[a-f0-9]+$/.test(s),
+    "Invalid signature format",
+  );
+  return Uint8Array.from(s.match(/../g), (c) => parseInt(c, 16));
+};
+const algorithm = { name: "ECDSA", namedCurve: "P-256" },
+  signing = { name: "ECDSA", hash: "SHA-256" };
+function exact(obj, keys) {
+  check(
+    obj &&
+      Object.getPrototypeOf(obj) === Object.prototype &&
+      Object.keys(obj).sort().join("|") === keys.split(" ").sort().join("|") &&
+      Object.keys(obj).length === keys.split(" ").length,
+    "Unexpected record format",
+  );
+}
+function validName(n) {
+  return (
+    typeof n === "string" &&
+    /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&'’()_-]{0,39}$/u.test(n) &&
+    n === n.trim()
+  );
+}
+function validate(r) {
+  exact(r, "v id title budget names addresses totals count");
+  check(
+    r.v === 2 && typeof r.id === "string" && /^[0-9a-f-]{36}$/.test(r.id),
+    "Invalid round ID",
+  );
+  check(validName(r.title), "Use a short title with letters and numbers.");
+  check(
+    [r.names, r.addresses, r.totals].every(
+      (a) => Array.isArray(a) && a.length === 3,
+    ),
+    "Three grants required.",
+  );
+  check(
+    r.names.every(validName) &&
+      new Set(r.names.map((x) => x.normalize().toLowerCase())).size === 3,
+    "Use three distinct project names (1–40 characters).",
+  );
+  check(
+    r.addresses.every(addressOK) && new Set(r.addresses).size === 3,
+    "Use three different testnet Sapling addresses with valid checksums.",
+  );
+  check(
+    Number.isSafeInteger(r.budget) && r.budget > 0 && r.budget < 1e11,
+    "Budget out of range.",
+  );
+  check(
+    Number.isInteger(r.count) && r.count >= 0 && r.count <= 100,
+    "Invalid turnout.",
+  );
+  check(
+    r.totals.every((n) => Number.isInteger(n) && n >= 0) &&
+      r.totals.reduce((a, b) => a + b) === 10 * r.count,
+    "Invalid point totals.",
+  );
+}
+function allocate(r) {
+  validate(r);
+  const d = r.count * 10;
+  if (!d) return [0, 0, 0];
+  const raw = r.totals.map((x) => x * r.budget);
+  const out = raw.map((n) => Math.floor(n / d));
+  const order = [0, 1, 2].sort((a, b) => (raw[b] % d) - (raw[a] % d) || a - b);
+  for (const i of order.slice(0, r.budget - out.reduce((a, b) => a + b)))
+    out[i]++;
+  return out;
+}
+function cast(r, passes, pass, points) {
+  check(passes.has(pass), "Pass invalid or already used.");
+  check(
+    Array.isArray(points) &&
+      points.length === 3 &&
+      points.every((n) => Number.isInteger(n) && n >= 0) &&
+      points.reduce((a, b) => a + b) === 10,
+    "Allocate exactly ten points.",
+  );
+  const next = {
+    ...r,
+    count: r.count + 1,
+    totals: r.totals.map((n, i) => n + points[i]),
+  };
+  validate(next);
+  passes.delete(pass);
+  return next;
+}
+async function keypair() {
+  return crypto.subtle.generateKey(algorithm, false, ["sign", "verify"]);
+}
+async function publicKey(k) {
+  return hex(await crypto.subtle.exportKey("raw", k.publicKey));
+}
+async function seal(round, k) {
+  const data = structuredClone(round);
+  validate(data);
+  check(data.count > 0, "No ballots.");
+  const key = await publicKey(k);
+  const sig = hex(
+    await crypto.subtle.sign(
+      signing,
+      k.privateKey,
+      utf("Quorum/v2:" + JSON.stringify(data)),
+    ),
+  );
+  return { data, key, sig };
+}
+async function plan(bundle, pin) {
+  exact(bundle, "data key sig");
+  const { data: r, key, sig } = bundle;
+  validate(r);
+  check(r.count > 0, "No ballots.");
+  const raw = unhex(key, 65);
+  check(
+    typeof pin === "string" && pin.length === 64 && (await hash(key)) === pin,
+    "Organizer fingerprint mismatch. Confirm it separately.",
+  );
+  const pk = await crypto.subtle.importKey("raw", raw, algorithm, false, [
+    "verify",
+  ]);
+  const body = JSON.stringify(r);
+  check(
+    await crypto.subtle.verify(
+      signing,
+      pk,
+      unhex(sig, 64),
+      utf("Quorum/v2:" + body),
+    ),
+    "Signature mismatch. The decision has changed.",
+  );
+  const digest = await hash(body),
+    amounts = allocate(r);
+  const outputs = amounts.flatMap((n, i) => {
+    if (!n) return [];
+    const memo = btoa("Q2:" + digest + ":" + (i + 1))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, "");
+    return [{ i, address: r.addresses[i], amount: fmt(n), memo }];
+  });
+  const batch =
+    "zcash:?" +
+    outputs
+      .map((o, i) =>
+        ["address", "amount", "memo"]
+          .map((k) => k + (i ? "." + i : "") + "=" + o[k])
+          .join("&"),
+      )
+      .join("&");
+  const singles = outputs.map(
+    (o) => "zcash:" + o.address + "?amount=" + o.amount + "&memo=" + o.memo,
+  );
+  return { digest, outputs, batch, singles };
+}
+async function verify(bundle, pin, candidate) {
+  const expected = await plan(bundle, pin);
+  check(
+    candidate === expected.batch,
+    "Request mismatch. Check every recipient, amount and memo.",
+  );
+  return expected;
+}
+if (typeof module !== "undefined")
+  module.exports = {
+    examples,
+    units,
+    fmt,
+    validate,
+    allocate,
+    cast,
+    keypair,
+    publicKey,
+    hash,
+    seal,
+    plan,
+    verify,
+    addressOK,
+  };
+
+// Enumerate every possible distribution of one additional ballot.
+function stress(r) {
+  validate(r);
+  const possibilities = [];
+  for (let a = 0; a <= 10; a++)
+    for (let b = 0; b <= 10 - a; b++) {
+      const vote = [a, b, 10 - a - b];
+      const totals = r.totals.map((n, i) => n + vote[i]);
+      const top = Math.max(...totals);
+      possibilities.push({
+        vote,
+        leaders: [0, 1, 2].filter((i) => totals[i] === top),
+      });
+    }
+  const gap = r.totals.map((n) => Math.max(...r.totals) - n);
+  return {
+    cases: possibilities.length,
+    possible: gap.map((n) => n <= 10),
+    toLead: gap.map((n, i) =>
+      Math.max(
+        0,
+        Math.floor(
+          (Math.max(...r.totals.filter((_, j) => j !== i)) - r.totals[i]) / 10,
+        ) + 1,
+      ),
+    ),
+    ties: possibilities.filter((x) => x.leaders.length > 1).length,
+  };
+}
+if (typeof module !== "undefined") module.exports.stress = stress;
+
+// Export format is canonical JSON with insignificant whitespace allowed.
+// Comparing against serialization rejects duplicate keys and ambiguous number encodings.
+function parseRecord(text) {
+  check(
+    typeof text === "string" && utf(text).length < 32768,
+    "Record too large.",
+  );
+  const rec = JSON.parse(text);
+  const compact = text.replace(/"(?:[^"\\]|\\.)*"|[ \t\r\n]+/g, (m) =>
+    m.startsWith('"') ? m : "",
+  );
+  check(
+    compact === JSON.stringify(rec),
+    "Use an unmodified export. Ambiguous JSON.",
+  );
+  exact(rec, "bundle uri");
+  check(
+    typeof rec.uri === "string" &&
+      /^zcash:[A-Za-z0-9_?=&.-]{1,4089}$/.test(rec.uri),
+    "Unexpected payment format.",
+  );
+  exact(rec.bundle, "data key sig");
+  validate(rec.bundle.data);
+  return rec;
+}
+async function authorize(code, expected) {
+  check(
+    typeof code === "string" &&
+      /^[a-f0-9]{24}$/.test(code) &&
+      (await hash("organizer:" + code)) === expected,
+    "Incorrect organizer code.",
+  );
+}
+if (typeof module !== "undefined")
+  Object.assign(module.exports, { parseRecord, authorize });
+
+// Rehearsal ledger is memory-only. There is no route to a wallet or RPC.
+function rehearse(ledger, p, uri) {
+  const indexes =
+    uri === p.batch ? p.outputs.map((_, i) => i) : [p.singles.indexOf(uri)];
+  check(
+    indexes.every((i) => i >= 0),
+    "Unrecognized payment request.",
+  );
+  const rows = indexes.map((i) => p.outputs[i]);
+  check(
+    rows.every((x) => !ledger.has(x.memo)),
+    "Already rehearsed. A batch would pay at least one recipient twice.",
+  );
+  const receipts = rows.map((o) => ({
+    kind: "simulation",
+    slot: o.i,
+    address: o.address,
+    zatoshis: units(o.amount),
+    memo: o.memo,
+  }));
+  for (const entry of receipts) ledger.set(entry.memo, entry);
+  return receipts;
+}
+if (typeof module !== "undefined") module.exports.rehearse = rehearse;
+
+// A separate sponsor commitment excludes ballots so it can be pinned before voting.
+async function mandate(d, signer) {
+  validate(d);
+  check(/^[a-f0-9]{64}$/.test(signer), "Invalid signer.");
+  const fields = [signer, d.v, d.id, d.title, d.budget, d.names, d.addresses];
+  return signer + "." + await hash("Quorum/terms/v1:" + JSON.stringify(fields));
+}
+async function sponsorCheck(record, trust, uri, minimum) {
+  check(/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(trust), "Use the full sponsor code saved before voting.");
+  check(Number.isInteger(minimum) && minimum >= 1 && minimum <= 100, "Choose a minimum of 1–100 ballots.");
+  const signer = trust.slice(0, 64);
+  const result = await verify(record, signer, uri);
+  check(trust === await mandate(record.data, signer), "Valid signature, different terms. Check the round, budget and recipients.");
+  check(record.data.count >= minimum, "Valid signature, insufficient turnout. " + record.data.count + " of " + minimum + " required ballots.");
+  return result;
+}
+if (typeof module !== "undefined") Object.assign(module.exports, { mandate, sponsorCheck });
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) =>
+  String(v)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+const sample = () => ({
+  v: 2,
+  id: crypto.randomUUID(),
+  title: "Founders Fund",
+  names: ["Solar Loom", "Open Orchard", "Field Notes"],
+  addresses: examples.slice(),
+  budget: 125000000,
+  count: 20,
+  totals: [92, 68, 40],
+});
+let r = sample(),
+  demo = true,
+  lock = null,
+  k,
+  pin = "",
+  sponsor = "",
+  bundle = null,
+  payment = null,
+  passes = new Set(),
+  timer,
+  busy = false;
+const colors = ["#3858ee", "#0e9984", "#aa5dcc"];
+const glyphs = [
+  '<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>',
+  '<path d="M12 21V10Q12 3 22 3Q22 13 12 13M12 18Q2 18 2 8Q12 8 12 18Z"/>',
+  '<path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h4"/>',
+];
+function mark(i) {
+  return (
+    '<span class=mark style="color:' +
+    colors[i] +
+    ";background:" +
+    colors[i] +
+    '16"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    glyphs[i] +
+    "</svg></span>"
+  );
+}
+function art() {
+  let lines = "";
+  for (let i = 0; i <= 92; i++) {
+    const t = i / 92;
+    lines +=
+      '<path stroke="hsl(' +
+      (170 + t * 95) +
+      " 99% " +
+      (72 + t * 7) +
+      '%)" d="M-20 ' +
+      (200 - 100 * t) +
+      " C180 " +
+      (420 - 490 * t) +
+      " 270 " +
+      (-280 + 530 * t) +
+      " 460 " +
+      (140 - 50 * t) +
+      " S680 " +
+      (300 - 470 * t) +
+      " 900 " +
+      (-95 + 460 * t) +
+      '"/>';
+  }
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 830 260" preserveAspectRatio="none" fill="none"><g class="ribbon" opacity=".84" stroke-width="1.15">' +
+    lines +
+    "</g></svg>"
+  );
+}
+function tell(s) {
+  clearTimeout(timer);
+  $("toast").textContent = s;
+  $("toast").hidden = false;
+  timer = setTimeout(() => ($("toast").hidden = true), 3300);
+}
+function bind(id, fn) {
+  if ($(id))
+    $(id).onclick = async (e) => {
+      if (busy) return;
+      try {
+        busy = true;
+        await fn(e);
+      } catch (err) {
+        if ($("modal").open) $("error").textContent = err.message;
+        else tell(err.message);
+      } finally {
+        busy = false;
+      }
+    };
+}
+function show(title, body) {
+  $("heading").textContent = title;
+  $("body").innerHTML = body;
+  $("error").textContent = "";
+  if (!$("modal").open) $("modal").showModal();
+  $("modal").scrollTop = 0;
+}
+function exit() {
+  $("modal").close();
+  $("body").replaceChildren();
+}
+function view(id, s) {
+  for (const t of ["home", "review", "guide"])
+    $(t).classList.toggle("active", id === t);
+  $("content").innerHTML = "<div class=reveal>" + s + "</div>";
+  window.scrollTo(0, 0);
+}
+function save(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function short(s) {
+  return s.slice(0, 6) + "…" + s.slice(-7);
+}
+function rows() {
+  const amounts = allocate(r);
+  return (
+    "<div class=flex><h2>Allocation</h2><small>" +
+    r.names.length +
+    " proposals</small></div><div class=bar>" +
+    amounts
+      .map(
+        (a, i) =>
+          '<i style="width:' +
+          (a / r.budget) * 100 +
+          "%;background:" +
+          colors[i] +
+          '"></i>',
+      )
+      .join("") +
+    "</div>" +
+    r.names
+      .map(
+        (n, i) =>
+          "<div class=entry><div class=name>" +
+          mark(i) +
+          "<div><h3>" +
+          esc(n) +
+          "</h3><small>" +
+          r.totals[i] +
+          " points</small></div></div><span class=pct>" +
+          (r.count ? ((r.totals[i] * 10) / r.count).toFixed(1) : 0) +
+          "%</span><div class=right><b>" +
+          fmt(amounts[i]) +
+          " TAZ</b><br><span class=mono>" +
+          short(r.addresses[i]) +
+          "</span></div></div>",
+      )
+      .join("")
+  );
+}
+function step(n, t, d, state) {
+  return (
+    '<div class="step ' +
+    state +
+    '"><em>' +
+    (state === "done" ? "✓" : n) +
+    "</em><div><h3>" +
+    t +
+    "</h3><p>" +
+    d +
+    "</p></div></div>"
+  );
+}
+function home() {
+  const closed = !!bundle;
+  view(
+    "home",
+    '<div class="flex title"><div><h1>' +
+      esc(r.title) +
+      "</h1><div class=meta>" +
+      (demo ? "Sample round" : "Supervised round") +
+      " &nbsp; / &nbsp; " +
+      r.count +
+      ' ballots &nbsp; / &nbsp; 10 points per voter</div></div><span class="pill ok">' +
+      (closed ? "Decision signed" : "Voting open") +
+      "</span></div>" +
+      "<div class=hero>" +
+      art() +
+      "<p>Grant pool</p><div class=number>" +
+      fmt(r.budget) +
+      " <span>TAZ</span></div><div class=actions>" +
+      (closed
+        ? "<button id=verifyNow>Check payment →</button><button class=ghost id=export>Export record ↓</button>"
+        : "<button id=vote " +
+          (passes.size ? "" : "disabled") +
+          ">Cast a ballot →</button><button class=ghost id=seal " +
+          (r.count ? "" : "disabled") +
+          ">Close & sign</button>") +
+      "</div></div>" +
+      "<div class=grid><article>" +
+      (demo || closed
+        ? rows() +
+          '<button class="link room" id=stress>What if one more person voted? ↗</button>'
+        : "<h2>Ballots received</h2><div class=number>" +
+          r.count +
+          " <span>of " +
+          (passes.size + r.count) +
+          "</span></div><p>Totals stay off screen until the organizer closes voting. Individual choices are discarded after counting.</p>") +
+      "<div class=line></div><div class=flex><small>" +
+      (r.addresses.some((x) => examples.includes(x))
+        ? "Public sample addresses · Do not pay"
+        : "Testnet only · Verify recipients separately") +
+      "</small><button class=link id=details>Recipients ↗</button></div></article>" +
+      "<aside><h2>Round progress</h2>" +
+      step(
+        1,
+        "Collect votes",
+        closed
+          ? r.count + " ballots counted."
+          : "Each voter divides ten points.",
+        closed ? "done" : "current",
+      ) +
+      step(
+        2,
+        "Sign the decision",
+        closed
+          ? "The allocation is locked."
+          : "Freeze totals and recipient addresses.",
+        closed ? "done" : "",
+      ) +
+      step(
+        3,
+        "Verify the payout",
+        "Compare the wallet request with the signed decision.",
+        closed ? "current" : "",
+      ) +
+      (closed
+        ? '<button class="wide primary" id=verify2>Open verifier →</button><button class="wide link" id=fingerprint>Sponsor code ↗</button>'
+        : '<button class="wide secondary" id=fingerprint>Sponsor code ↗</button>') +
+      "</aside></div>",
+  );
+  bind("stress", sensitivity);
+  bind("vote", ballot);
+  bind("details", recipients);
+  bind("seal", () => gate(confirmSeal));
+  bind("fingerprint", fingerprint);
+  bind("verifyNow", () => verifier(true));
+  bind("verify2", () => verifier(true));
+  bind("export", download);
+}
+async function prepare() {
+  if (!k) {
+    k = await keypair();
+    pin = await hash(await publicKey(k));
+    sponsor = await mandate(r, pin);
+  }
+}
+async function fingerprint() {
+  if (!pin) await prepare();
+  show(
+    "Sponsor code",
+    '<p>Before voting, check the budget and all addresses. Send this code separately to the sponsor. It pins this round, its signer and its terms.</p><div class="note mono">' +
+      sponsor +
+      '</div><button class="wide primary" id=savePin>Save sponsor code</button>',
+  );
+  bind("savePin", () => save("sponsor-code.txt", sponsor));
+}
+function recipients() {
+  show(
+    "Recipient addresses",
+    r.addresses
+      .map(
+        (s, i) =>
+          "<label>" +
+          esc(r.names[i]) +
+          "</label><div class=mono>" +
+          s +
+          "</div>",
+      )
+      .join("") +
+      "<div class=note>Testnet Sapling only. A checksum cannot establish who controls an address. Never pay the public examples.</div>",
+  );
+}
+function ballot() {
+  let points = [0, 0, 0];
+  show(
+    "Cast a ballot",
+    "<p>Divide 10 points between the three projects. A larger share brings more funding.</p>" +
+      (demo
+        ? ""
+        : "<label>Single-use pass<input autocomplete=off type=password id=pass maxlength=40></label>") +
+      r.names
+        .map(
+          (n, i) =>
+            "<div class=entry><div class=name>" +
+            mark(i) +
+            "<h3>" +
+            esc(n) +
+            "</h3></div><div class=controls><button id=m" +
+            i +
+            ' aria-label="Remove point from ' +
+            esc(n) +
+            '">−</button><b id=p' +
+            i +
+            ">0</b><button id=a" +
+            i +
+            ' aria-label="Add point to ' +
+            esc(n) +
+            '">+</button></div></div>',
+        )
+        .join("") +
+      '<div class=note role=status id=remaining></div><button class="wide primary" id=submit>Submit ballot</button>',
+  );
+  function update() {
+    const left = 10 - points.reduce((a, b) => a + b);
+    $("remaining").textContent = left
+      ? left + " points remaining"
+      : "All points allocated";
+    $("submit").disabled = !!left;
+    points.forEach((v, i) => {
+      $("p" + i).textContent = v;
+      $("m" + i).disabled = !v;
+      $("a" + i).disabled = !left;
+    });
+  }
+  points.forEach((_, i) => {
+    bind("a" + i, () => {
+      points[i]++;
+      update();
+    });
+    bind("m" + i, () => {
+      points[i]--;
+      update();
+    });
+  });
+  update();
+  bind("submit", () => {
+    r = cast(r, passes, demo ? [...passes][0] : $("pass").value.trim(), points);
+    exit();
+    home();
+    tell("Ballot counted · " + r.count + " submitted");
+  });
+}
+function gate(action) {
+  if (!lock || bundle) return action();
+  show(
+    "Organizer access",
+    '<p>Enter the private code issued when this round opened.</p><label>Organizer code<input type=password autocomplete=off id=admin maxlength=24></label><button id=unlock class="primary wide">Continue</button>',
+  );
+  bind("unlock", async () => {
+    const code = $("admin").value.trim();
+    $("admin").value = "";
+    await authorize(code, lock);
+    if ($("modal").open) action();
+  });
+}
+function confirmSeal() {
+  show(
+    "Close voting?",
+    "<p>This signs the aggregate result and all three addresses. No more ballots will be accepted. No transaction will be sent.</p>" +
+      rows() +
+      '<button class="wide primary" id=sign>Sign decision →</button>',
+  );
+  bind("sign", async () => {
+    await prepare();
+    const b = await seal(r, k),
+      p = await plan(b, pin);
+    bundle = b;
+    payment = p;
+    k = null;
+    passes.clear();
+    exit();
+    home();
+    tell("Signed locally. Save the record before leaving.");
+  });
+}
+function download() {
+  save(
+    "quorum-" + r.id.slice(0, 8) + ".json",
+    JSON.stringify({ bundle, uri: payment.batch }, null, 2),
+  );
+}
+function replaceRound(next, isDemo, n) {
+  r = next;
+  demo = isDemo;
+  lock = null;
+  bundle = payment = k = null;
+  pin = sponsor = "";
+  passes = new Set(
+    Array.from({ length: n }, () =>
+      crypto.randomUUID().replaceAll("-", "").slice(0, 20),
+    ),
+  );
+  exit();
+  home();
+}
+function create() {
+  show(
+    "New grant round",
+    '<p>This replaces the current session. Save any signed decision first.</p><label>Round title<input id=title maxlength=40 placeholder="Community grants"></label><div class=flex><label>Pool in TAZ<input id=budget inputmode=decimal value="1.25"></label><label>Voters (1–100)<input id=seats type=number min=1 max=100 value=10></label></div>' +
+      examples
+        .map(
+          (_, i) =>
+            "<div class=line></div><label>Project " +
+            (i + 1) +
+            "<input id=n" +
+            i +
+            ' maxlength=40 placeholder="Project name"></label><label>Testnet Sapling address<input class=mono id=z' +
+            i +
+            ' maxlength=88 placeholder="ztestsapling1…"></label>',
+        )
+        .join("") +
+      '<button class=link id=fill>Use public examples for rehearsal</button><button class="wide primary" id=openRound>Start round & generate passes</button>',
+  );
+  bind("fill", () => {
+    const a = sample();
+    $("title").value = a.title;
+    examples.forEach((s, i) => {
+      $("n" + i).value = a.names[i];
+      $("z" + i).value = s;
+    });
+  });
+  bind("openRound", async () => {
+    const next = {
+      ...sample(),
+      title: $("title").value.trim(),
+      names: examples.map((_, i) => $("n" + i).value.trim()),
+      addresses: examples.map((_, i) => $("z" + i).value.trim()),
+      count: 0,
+      totals: [0, 0, 0],
+      budget: units($("budget").value.trim()),
+    };
+    validate(next);
+    const n = Number($("seats").value);
+    check(Number.isInteger(n) && n > 0 && n <= 100, "Choose 1–100 voters.");
+    const admin = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+    const protectedCode = await hash("organizer:" + admin);
+    replaceRound(next, false, n);
+    lock = protectedCode;
+    await prepare();
+    show(
+      "Organizer kit",
+      '<p>Save this private code before closing. You need it to close voting or replace this round.</p><div class="note mono">' +
+        admin +
+        '</div><button class=wide id=saveCode>Save private organizer code</button><p>Save the pass list now. It cannot be downloaded after closing this window. Keep it private. Distribute one per eligible voter. Save the sponsor code separately for reviewers. A refresh clears this round.</p><div class="note mono">' +
+        sponsor +
+        '</div><button class="wide primary" id=kit>Save ' +
+        n +
+        " single-use passes</button><button class=wide id=key>Save sponsor code</button>",
+    );
+    bind("saveCode", () => save("organizer-private.txt", admin));
+    bind("kit", () =>
+      save("private-passes.txt", Array.from(passes).join("\n")),
+    );
+    bind("key", () => save("sponsor-code.txt", sponsor));
+  });
+}
+function verifier(local = false) {
+  let version = 0;
+  view(
+    "review",
+    '<div class="flex title"><h1>Payment verifier</h1><span class=pill>ZIP 321</span></div><p class=room>Check the signed grant decision before handing a request to a testnet wallet.</p>' +
+      '<div class="grid room"><article><h2>Review inputs</h2><p>' +
+      (local
+        ? "This rehearsal uses the current round’s own code. For independent verification, replace it with the one you received before voting."
+        : "Load a signed record and enter the sponsor code from a separate trusted channel.") +
+      "</p>" +
+      '<label>Signed record · JSON<input type=file id=file accept=".json"></label><small id=filename></small><label>Pre-vote sponsor code<input id=trusted class=mono maxlength=129 placeholder="Signer and terms from a separate channel"></label><label>Minimum ballots required by sponsor<input type=number id=minimum min=1 max=100 value=1 required></label>' +
+      '<label>Proposed payment request<textarea id=uri maxlength=4096 rows=5 spellcheck=false placeholder="zcash:?address=…"></textarea></label>' +
+      '<div class=actions><button id=amount>Alter amount</button><button id=swap>Swap address</button><button id=restore class=link>Restore</button></div><button class="wide primary" id=run>Verify signature & payments →</button></article>' +
+      "<aside id=checks aria-live=polite></aside></div><div id=wallet></div>",
+  );
+  let record = local ? bundle : null,
+    original = local ? payment.batch : "";
+  function invalidate() {
+    version++;
+    $("wallet").replaceChildren();
+    $("checks").innerHTML =
+      "<h2>Verification</h2>" +
+      step(1, "Organizer", "Check the pinned signer and terms.", "") +
+      step(2, "Decision", "Check signature and minimum turnout.", "") +
+      step(3, "Wallet request", "Recalculate the exact ZIP 321 request.", "");
+    $("run").disabled = !record;
+    $("amount").disabled = $("swap").disabled = $("restore").disabled = !record;
+  }
+  $("trusted").value = local ? sponsor : "";
+  $("uri").value = original;
+  $("filename").textContent = local ? "Loaded from this session" : "";
+  $("minimum").oninput = $("trusted").oninput = $("uri").oninput = invalidate;
+  invalidate();
+  $("file").onchange = async () => {
+    const f = $("file").files[0];
+    record = null;
+    original = "";
+    $("trusted").value = "";
+    $("uri").value = "";
+    $("filename").textContent = "";
+    invalidate();
+    if (!f) return;
+    try {
+      check(f.size < 32768, "Record too large.");
+      const obj = parseRecord(await f.text());
+      if (!$("file") || $("file").files[0] !== f) return;
+      exact(obj, "bundle uri");
+      check(
+        typeof obj.uri === "string" && obj.uri.length < 4096,
+        "Invalid URI",
+      );
+      record = obj.bundle;
+      original = obj.uri;
+      $("uri").value = original;
+      $("filename").textContent = f.name;
+      invalidate();
+    } catch (e) {
+      tell("Cannot open record. Use an exported Quorum JSON file.");
+    }
+  };
+  async function run() {
+    invalidate();
+    const token = version,
+      el = $("checks"),
+      uri = $("uri").value,
+      fp = $("trusted").value.trim();
+    try {
+      const decision = await sponsorCheck(record, fp, uri, $("minimum").valueAsNumber);
+      if (token !== version || !el.isConnected) return;
+      el.innerHTML =
+        '<span class="pill ok">Request matches</span><h2 class=room>' +
+        esc(record.data.title) +
+        "</h2>" +
+        step(
+          1,
+          "Signer & terms matched",
+          "Confirm the trusted source separately.",
+          "done",
+        ) +
+        step(
+          2,
+          "Signature & turnout checked",
+          record.data.count + " ballots · " + fmt(record.data.budget) + " TAZ",
+          "done",
+        ) +
+        step(
+          3,
+          "Exact payment match",
+          decision.outputs.length + " recipients · amount, address and memo",
+          "done",
+        ) +
+        '<div class="note mono">Decision SHA-256<br>' +
+        decision.digest +
+        "</div>";
+      renderWallet(decision, record.data);
+      if (local && record === bundle)
+        el.insertAdjacentHTML(
+          "afterbegin",
+          '<p class="note">Same-device check. Independently confirm the code before relying on this result.</p>',
+        );
+    } catch (e) {
+      if (token !== version || !el.isConnected) return;
+      el.innerHTML =
+        '<span class="pill warn">Request blocked</span><h2 class=room>Do not pay</h2><div class="result warn">' +
+        esc(e.message) +
+        "</div><p class=room>The wallet export is locked. Check the original terms and turnout policy with the sponsor.</p>";
+      if (e.message.startsWith("Request mismatch")) {
+        const p = await plan(record, fp.slice(0,64));
+        if (token !== version || !el.isConnected) return;
+        const actual = new URLSearchParams(uri.split("?")[1] || ""),
+          expected = new URLSearchParams(p.batch.split("?")[1]);
+        for (const [field, value] of expected)
+          if (
+            actual.getAll(field).length !== 1 ||
+            actual.get(field) !== value
+          ) {
+            const t = document.createElement("div");
+            t.className = "note mono";
+            t.textContent =
+              field +
+              " · expected " +
+              value +
+              " · received " +
+              (actual.get(field) || "missing").slice(0, 128);
+            el.append(t);
+          }
+      }
+    }
+  }
+  bind("run", run);
+  bind("restore", () => {
+    $("uri").value = original;
+    invalidate();
+  });
+  bind("amount", () => {
+    $("uri").value = original.replace(
+      /amount=([^&]+)/,
+      (_, a) => "amount=" + fmt(units(a) + 1),
+    );
+    return run();
+  });
+  bind("swap", () => {
+    $("uri").value = original.replace(
+      /address=([^&]+)/,
+      (_, a) => "address=" + examples.find((x) => x !== a),
+    );
+    return run();
+  });
+}
+const ledger = new Map();
+function renderWallet(p, d) {
+  const sampleUsed = d.addresses.some((x) => examples.includes(x));
+  $("wallet").innerHTML =
+    "<article class=room><div class=flex><h2>Wallet handoff</h2><span class=pill>Not broadcast</span></div><p>" +
+    (sampleUsed
+      ? "Public examples · never send funds to these addresses. "
+      : "Use only a testnet wallet. Verify addresses on the wallet screen. ") +
+    "Use either the batch or the individual requests. Wallet support for multiple recipients varies. Network fees are extra.</p>" +
+    p.outputs
+      .map(
+        (o) =>
+          "<div class=entry><div class=name>" +
+          mark(o.i) +
+          "<div><h3>" +
+          esc(d.names[o.i]) +
+          "</h3><div class=mono>" +
+          o.address +
+          "</div></div></div><b>" +
+          o.amount +
+          " TAZ</b></div>",
+      )
+      .join("") +
+    '<div class=note><h3>Payment rehearsal</h3><p>Simulate the selected request locally. No broadcast, fees or real balances. The duplicate check only applies to this rehearsal in this tab.</p><div id=simstatus role=status></div><div class="actions room"><button class=dark id=simulate>Simulate batch</button><button id=receipt>Save simulation</button></div></div>' +
+    '<label>Request format<select id=format><option value="-1">All recipients · batch</option>' +
+    p.outputs
+      .map(
+        (o, i) =>
+          '<option value="' +
+          i +
+          '">' +
+          esc(d.names[o.i]) +
+          " · " +
+          o.amount +
+          " TAZ</option>",
+      )
+      .join("") +
+    '</select></label><canvas id=qr aria-label="ZIP 321 QR code"></canvas><textarea id=output rows=3 readonly aria-label="Verified URI"></textarea><div class=actions><button class=primary id=copy>Copy request</button><button id=saveURI>Save URI ↓</button></div></article>';
+  function updateSimulation() {
+    const done = p.outputs.filter((x) => ledger.has(x.memo));
+    $("simstatus").textContent =
+      done.length +
+      " / " +
+      p.outputs.length +
+      " recipients · " +
+      fmt(done.reduce((n, x) => n + units(x.amount), 0)) +
+      " TAZ simulated";
+    $("receipt").disabled = !done.length;
+    $("simulate").textContent =
+      $("format").value === "-1" ? "Simulate batch" : "Simulate one payment";
+  }
+  bind("simulate", () => {
+    try {
+      rehearse(ledger, p, $("output").value);
+      updateSimulation();
+    } catch (e) {
+      updateSimulation();
+      $("simstatus").append(" · Blocked: " + e.message);
+    }
+  });
+  bind("receipt", () =>
+    save(
+      "simulation.json",
+      JSON.stringify(
+        {
+          network: "offline-simulation",
+          broadcast: false,
+          decision: p.digest,
+          outputs: p.outputs.map((x) => ledger.get(x.memo)).filter(Boolean),
+        },
+        null,
+        2,
+      ),
+    ),
+  );
+  function draw() {
+    updateSimulation();
+    const s =
+      +$("format").value === -1 ? p.batch : p.singles[+$("format").value];
+    $("output").value = s;
+    const q = new QR(-1, 0);
+    q.addData(s);
+    q.make();
+    const c = $("qr"),
+      ctx = c.getContext("2d"),
+      n = q.getModuleCount();
+    c.width = c.height = (n + 8) * 4;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "black";
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++)
+        if (q.isDark(i, j)) ctx.fillRect((j + 4) * 4, (i + 4) * 4, 4, 4);
+  }
+  $("format").onchange = draw;
+  draw();
+  bind("copy", async () => {
+    try {
+      await navigator.clipboard.writeText($("output").value);
+      tell("Request copied");
+    } catch {
+      $("output").select();
+      tell("Use the copy shortcut to copy the selection");
+    }
+  });
+  bind("saveURI", () => save("testnet-request.txt", $("output").value));
+}
+function guide() {
+  view(
+    "guide",
+    '<h1>How Quorum works</h1><div class="grid room"><article><h2>Try a one-minute audit</h2>' +
+      step(
+        1,
+        "Divide the pool",
+        "Use the example round. Give all ten points to Field Notes and submit. The split updates immediately.",
+        "current",
+      ) +
+      step(
+        2,
+        "Close & sign",
+        "The organizer signs the totals and the three addresses with a temporary key. Export the record.",
+        "current",
+      ) +
+      step(
+        3,
+        "Swap an address",
+        "Open the verifier, verify the original, then swap one address. The total stays the same but wallet export locks. Restore and verify to unlock.",
+        "current",
+      ) +
+      '<button class="wide primary" id=back>Return to round →</button></article><aside><h2>Trust boundaries</h2><p>One organizer, one supervised device. The organizer controls the pass list. A local code gates closing and resetting. The operator can inspect memory or reload the tab. This is not secret or decentralized voting.</p><p>Each ballot adds ten points. We round down to whole zatoshis and assign leftovers by largest remainder, breaking ties in project order.</p><p>Compare the full sponsor code separately. The signature protects a closed decision, not the accuracy of the original count. This app cannot stop another wallet from paying.</p></aside></div><details class=box><summary>What leaves this device?</summary><p class=room>No API calls. The exported record contains aggregate points, project names, addresses and the signed payment decision. Anyone with the URI can read its contents. The memo references the decision hash and recipient index. No transaction is broadcast or confirmed here.</p></details>',
+  );
+  bind("back", home);
+}
+bind("home", home);
+bind("guide", guide);
+bind("review", () => verifier(!!bundle));
+bind("create", () => gate(create));
+bind("close", exit);
+bind("reset", () =>
+  gate(() => {
+    show(
+      "Reset this session?",
+      '<p>The current votes and local key will be lost. Download a signed record first if needed.</p><button class="wide primary" id=confirm>Load example round</button>',
+    );
+    bind("confirm", () => replaceRound(sample(), true, 80));
+  }),
+);
+$("modal").onclose = () => {
+  if (!$("modal").open) $("body").replaceChildren();
+};
+window.onbeforeunload = (e) => {
+  if (!demo || bundle || r.count !== 20) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+};
+passes = new Set(Array.from({ length: 80 }, (_, i) => i));
+home();
+function sensitivity() {
+  const s = stress(r);
+  show(
+    "One more voter",
+    "<p>If one more person voted, could the lead change? Quorum checks all 66 ways to divide ten points. This is a hypothetical scenario, not a new vote.</p>" +
+      r.names
+        .map(
+          (name, i) =>
+            "<div class=entry><div class=name>" +
+            mark(i) +
+            "<h3>" +
+            esc(name) +
+            "</h3></div><div class=right><b>" +
+            s.toLead[i] +
+            "</b><br><small>extra ballots to lead</small></div></div>",
+        )
+        .join("") +
+      "<div class=note>" +
+      s.ties +
+      " of 66 possible ballots produce a tie for first place. The minimum assumes each extra voter gives all ten points to one project. Funding stays proportional regardless of rank.</div>",
+  );
+}
+</script>
+  </body>
+</html>

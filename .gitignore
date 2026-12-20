@@ -1,0 +1,12 @@
+.env*
+*.pem
+*.key
+node_modules/
+.DS_Store
+private-passes*
+fingerprint.txt
+quorum-*.json
+*.private
+organizer-private.txt
+*.pin
+sponsor-code.txt

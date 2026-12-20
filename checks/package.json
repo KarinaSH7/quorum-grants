@@ -1,0 +1,1 @@
+{"name":"quorum-reviewer","version":"3.0.0","private":true,"dependencies":{"@zcashlabs/zcash.js":"2.0.1"},"scripts":{"test":"node independent-test.mjs ../fixtures"}}

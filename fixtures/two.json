@@ -1,0 +1,29 @@
+{
+  "bundle": {
+    "data": {
+      "v": 2,
+      "id": "8a810bca-422d-4b6d-baf5-abb9208658f0",
+      "title": "Payment rehearsal",
+      "names": [
+        "Solar Loom",
+        "Open Orchard",
+        "Field Notes"
+      ],
+      "addresses": [
+        "ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez",
+        "ztestsapling1n65uaftvs2g7075q2x2a04shfk066u3lldzxsrprfrqtzxnhc9ps73v4lhx4l9yfxj46sl0q90k",
+        "ztestsapling1z7rejlpsa98s2rrrfkwmaxu53e4ue0ulcrw0h4x5g8jl04tak0d3mm47vdtahatqrlkngljzurf"
+      ],
+      "budget": 10000001,
+      "count": 20,
+      "totals": [
+        100,
+        0,
+        100
+      ]
+    },
+    "key": "04afc0c475814a792160e197a08312eb9c65b8463a7401180b8f49884937b26b6b36f4b5bd3c547f58bac20fe0e78d06409977753bc43cae5f7f9dd59c5dfa3b98",
+    "sig": "3ecfacc27361f9e76abc70993f5bc1c76672f3eb5a7bb4345ffab13bf3acdc5744dcd2c6f5c3a4f84efbdc800527afcfe4581e81eef64eaf53dd3c551f63ab4d"
+  },
+  "uri": "zcash:?address=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amount=0.05000001&memo=UTI6ZjBhYTcwZDI1ZThjOTc2MGUxMTc2NWVkNmY3NjY3MTk0OWVjYjljYmVlYzQzMDlmNWZhNTg1YzEwYWQxZDZiODox&address.1=ztestsapling1z7rejlpsa98s2rrrfkwmaxu53e4ue0ulcrw0h4x5g8jl04tak0d3mm47vdtahatqrlkngljzurf&amount.1=0.05&memo.1=UTI6ZjBhYTcwZDI1ZThjOTc2MGUxMTc2NWVkNmY3NjY3MTk0OWVjYjljYmVlYzQzMDlmNWZhNTg1YzEwYWQxZDZiODoz"
+}
