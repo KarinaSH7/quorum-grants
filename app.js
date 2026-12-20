@@ -44,26 +44,6 @@ function mark(i) {
     "</svg></span>"
   );
 }
-// Only the public sample and closed decisions may reveal point shares.
-function art() {
-  const showShares = (demo || bundle) && r.count;
-  let offset = 0;
-  const arcs = showShares ? allocate(r).map((amount,i) => {
-    const fraction = 100 * amount / r.budget;
-    const gap = Math.min(fraction * .1, .65);
-    const segment = amount ? '<circle r="124" pathLength="100" stroke="' + colors[i] +
-      '" stroke-dasharray="' + (fraction - gap) + ' ' + (100-fraction+gap) +
-      '" stroke-dashoffset="-' + offset + '"/>' : "";
-    offset += fraction;
-    return segment;
-  }).join("") : '<circle r="124" stroke="#b99853" stroke-dasharray="2 4"/>';
-  return '<svg class="coin" aria-hidden="true" viewBox="0 0 540 292" fill="none">' +
-    '<g transform="translate(282 146)"><g stroke="#e6bc64" stroke-opacity=".22">' +
-    [142,170,210,258,320].map(x=>'<circle r="'+x+'"/>').join("") +
-    '</g><g transform="rotate(-90)" stroke-width="4">' + arcs +
-    '</g><circle r="132" stroke="#ebcd87" stroke-width="4" stroke-dasharray="1 8.215" opacity=".55" class="orbit"/>' +
-    '<image href="data:image/webp;base64,COIN_DATA" x="-122" y="-122" width="244" height="244" class="medal"/></g></svg>';
-}
 function setTheme(dark) {
   document.body.classList.toggle("night", dark);
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
@@ -174,85 +154,6 @@ function step(n, t, d, state) {
     "</p></div></div>"
   );
 }
-function home() {
-  const closed = !!bundle;
-  view(
-    "home",
-    '<div class="flex title"><div><h1>' +
-      esc(r.title) +
-      "</h1><div class=meta>" +
-      (demo ? "Sample round" : "Supervised round") +
-      " · " +
-      r.count +
-      ' ballots · 10 points per voter</div></div><span class="pill ok">' +
-      (closed ? "Decision signed" : "Voting open") +
-      "</span></div>" +
-      "<div class=hero>" +
-      art() +
-      '<p>Zcash testnet · Grant pool</p><div class="number ' + (fmt(r.budget).length > 6 ? "longAmount" : "") + '">' +
-      fmt(r.budget) +
-      " <span>TAZ</span></div><div class=actions>" +
-      (closed
-        ? "<button id=verifyNow>Check payment →</button><button class=ghost id=export>Export record ↓</button>"
-        : "<button id=vote " +
-          (passes.size ? "" : "disabled") +
-          ">Cast a ballot →</button><button class=ghost id=seal " +
-          (r.count ? "" : "disabled") +
-          ">Close & sign</button>") +
-      "</div><small class=hint>" +
-      (closed ? "Review each recipient before opening a wallet." : demo ? "Try a vote or sign the sample. No funds will move." : "Each voter needs a private, single-use pass.") +
-      "</small></div>" +
-      "<div class=grid><article>" +
-      (demo || closed
-        ? rows() +
-          '<button class="link room" id=stress>What if one more person voted? ↗</button>'
-        : "<h2>Ballots received</h2><div class=number>" +
-          r.count +
-          " <span>of " +
-          (passes.size + r.count) +
-          "</span></div><p>Totals stay off screen until the organizer closes voting. Individual choices are discarded after counting.</p>") +
-      "<div class=line></div><div class=flex><small>" +
-      (r.addresses.some((x) => examples.includes(x))
-        ? "Public sample addresses · Do not pay"
-        : "Testnet only · Verify recipients separately") +
-      "</small><button class=link id=details>Recipients ↗</button></div></article>" +
-      "<aside><h2>Round progress</h2>" +
-      step(
-        1,
-        "Collect votes",
-        closed
-          ? r.count + " ballots counted."
-          : "Each voter divides ten points.",
-        closed ? "done" : "current",
-      ) +
-      step(
-        2,
-        "Sign the decision",
-        closed
-          ? "The allocation is locked."
-          : "Freeze totals and recipient addresses.",
-        closed ? "done" : "",
-      ) +
-      step(
-        3,
-        "Verify the payout",
-        "Compare the wallet request with the signed decision.",
-        closed ? "current" : "",
-      ) +
-      (closed
-        ? '<button class="wide primary" id=verify2>Open verifier →</button><button class="wide link" id=fingerprint>Sponsor code ↗</button>'
-        : '<button class="wide secondary" id=fingerprint>Sponsor code ↗</button>') +
-      "</aside></div>",
-  );
-  bind("stress", sensitivity);
-  bind("vote", ballot);
-  bind("details", recipients);
-  bind("seal", () => gate(confirmSeal));
-  bind("fingerprint", fingerprint);
-  bind("verifyNow", () => verifier(true));
-  bind("verify2", () => verifier(true));
-  bind("export", download);
-}
 async function prepare() {
   if (!k) {
     k = await keypair();
@@ -260,14 +161,18 @@ async function prepare() {
     sponsor = await mandate(r, pin);
   }
 }
+function exportAgenda(){
+  save("quorum-agenda.json",JSON.stringify(agendaFor(r,pin),null,2));
+}
 async function fingerprint() {
   if (!pin) await prepare();
   show(
     "Sponsor code",
     '<p>Before voting, check the budget and all addresses. Send this code separately to the sponsor. It pins this round, its signer and its terms.</p><div class="note mono">' +
       sponsor +
-      '</div><button class="wide primary" id=savePin>Save sponsor code</button>',
+      '</div><button class="wide primary" id=savePin>Save sponsor code</button><button class=wide id=agenda>Export public agenda</button>',
   );
+  bind("agenda",exportAgenda);
   bind("savePin", () => save("sponsor-code.txt", sponsor));
 }
 function recipients() {
@@ -464,17 +369,18 @@ function create() {
         sponsor +
         '</div><button class="wide primary" id=kit>Save ' +
         n +
-        " single-use passes</button><button class=wide id=key>Save sponsor code</button>",
+        " single-use passes</button><button class=wide id=key>Save sponsor code</button><button class=wide id=agenda>Export public agenda</button>",
     );
     bind("saveCode", () => save("organizer-private.txt", admin));
     bind("kit", () =>
       save("private-passes.txt", Array.from(passes).join("\n")),
     );
+    bind("agenda",exportAgenda);
     bind("key", () => save("sponsor-code.txt", sponsor));
   });
 }
 function verifier(local = false) {
-  let version = 0;
+  let version = 0, policy = null;
   view(
     "review",
     '<div class="flex title"><h1>Payment verifier</h1><span class=pill>ZIP 321</span></div><p class=room>Check the signed grant decision before handing a request to a testnet wallet.</p>' +
@@ -483,7 +389,9 @@ function verifier(local = false) {
         ? "This rehearsal uses the current round’s own code. For independent verification, replace it with the one you received before voting."
         : "Load a signed record and enter the sponsor code from a separate trusted channel.") +
       "</p>" +
-      '<label>Signed record · JSON<input type=file id=file accept=".json"></label><small id=filename></small><label>Pre-vote sponsor code<input id=trusted class=mono autocomplete=off spellcheck=false placeholder="Signer and terms from a separate channel"></label><label>Minimum ballots required by sponsor<input placeholder="Enter 1–100" type=number id=minimum min=1 max=100 value=1 required></label>' +
+      '<label>Pre-vote sponsor code<input id=trusted class=mono autocomplete=off spellcheck=false placeholder="Signer and terms from a separate channel"></label><label>Minimum ballots required by sponsor<input placeholder="Enter 1–100" type=number id=minimum min=1 max=100 value=1 required></label>' +
+      (local?"":'<details class="box room" id=before><summary>Before voting · Review public agenda</summary><p>Get the sponsor code through a separate trusted channel. Enter it and your minimum above, then open the agenda.</p><label>Public agenda<input type=file id=agendaFile accept=".json"></label><button class="wide secondary" id=preview>Review terms</button></details><div aria-live=polite id=locked></div>') +
+      '<label>Signed record · JSON<input type=file id=file accept=".json"></label><small id=filename></small>' +
       '<label>Proposed payment request<textarea id=uri rows=5 spellcheck=false placeholder="zcash:?address=…"></textarea></label>' +
       '<div class=actions><button id=shift>Move 1 zatoshi</button><button id=amount>Alter amount</button><button id=swap>Swap address</button><button id=restore class=link>Restore</button></div><button class="wide primary" id=run>Verify signature & payments →</button></article>' +
       "<aside id=checks aria-live=polite></aside></div><div id=wallet></div>",
@@ -507,12 +415,28 @@ function verifier(local = false) {
   $("filename").textContent = local ? "Loaded from this session" : "";
   $("minimum").oninput = $("trusted").oninput = $("uri").oninput = invalidate;
   invalidate();
+  bind("preview", async()=>{
+    const file=$("agendaFile").files[0], token=version;
+    check(file && file.size<8192,"Choose a public agenda JSON under 8 KB.");
+    const proposed=await checkAgenda(parseCanonical(await file.text()),$("trusted").value.trim(),$("minimum").valueAsNumber);
+    if(version!==token || !$("agendaFile") || $("agendaFile").files[0]!==file)return;
+    const a=proposed.agenda;
+    show("Confirm sponsor terms","<p>"+esc(a.title)+" · "+fmt(a.budget)+" TAZ · At least "+proposed.minimum+" ballots</p>"+
+      a.names.map((n,i)=>"<label>"+esc(n)+"</label><div class=mono>"+esc(a.addresses[i])+"</div>").join("")+
+      '<p>Confirm each recipient independently. This lock lasts until you leave the verifier.</p><button class="wide primary" id=approve>Lock terms for this review</button>');
+    bind("approve",()=>{
+      policy=proposed;
+      $("trusted").readOnly=$("minimum").readOnly=true;
+      $("before").hidden=true;
+      $("locked").textContent="Terms locked · "+a.title+" · "+fmt(a.budget)+" TAZ · Minimum "+policy.minimum;
+      invalidate();exit();
+    });
+  });
   $("file").onchange = async () => {
     const f = $("file").files[0];
     record = null;
     original = "";
-    $("trusted").value = "";
-    $("minimum").value = "";
+    if(!policy && local){$("trusted").value = ""; $("minimum").value = "";}
     $("uri").value = "";
     $("filename").textContent = "";
     invalidate();
@@ -540,10 +464,10 @@ function verifier(local = false) {
     const token = version,
       el = $("checks"),
       uri = $("uri").value,
-      fp = $("trusted").value.trim();
+      fp = policy?.trusted ?? $("trusted").value.trim();
     try {
       check(uri.length <= 4096, "Payment request is too long.");
-      const decision = await sponsorCheck(record, fp, uri, $("minimum").valueAsNumber);
+      const decision = await sponsorCheck(record, fp, uri, policy?.minimum ?? $("minimum").valueAsNumber);
       if (token !== version || !el.isConnected) return;
       el.innerHTML =
         '<span class="pill ok">Request matches</span><h2 class=room>' +
@@ -586,7 +510,6 @@ function verifier(local = false) {
       if (matchMedia("(max-width:800px)").matches) el.scrollIntoView({block:"start"});
       if (e.message.startsWith("Request mismatch")) {
         const p = await plan(record, fp.slice(0,64));
-        if (token !== version || !el.isConnected) return;
         if (token !== version || !el.isConnected) return;
         const actual = new URLSearchParams(uri.split("?")[1] || ""),
           expected = new URLSearchParams(p.batch.split("?")[1]);

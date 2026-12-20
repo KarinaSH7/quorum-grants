@@ -278,3 +278,32 @@ test("sponsor code and payment request must match in full", async () => {
   await a.rejects(sponsorCheck(b,code+"00",p.batch,1));
   await a.rejects(sponsorCheck(b,code,p.batch+"&amount=1",1));
 });
+
+const {agendaFor,checkAgenda}=require("./engine");
+test("agenda excludes post-vote data and private material",async()=>{
+ const {pin}=await fixture();
+ a.deepEqual(Object.keys(agendaFor(r,pin)).sort(),"addresses budget id names signer title v".split(" "));
+});
+test("sponsor locks agenda before importing a signed payout",async()=>{
+ const {pin,b,p}=await fixture();
+ const pre=agendaFor({...r,count:0,totals:[0,0,0]},pin);
+ const trust=await mandate(r,pin);
+ const saved=await checkAgenda(pre,trust,20);
+ pre.names[0]="Replaced";
+ a.equal(saved.agenda.names[0],r.names[0]);
+ await sponsorCheck(b,saved.trusted,p.batch,saved.minimum);
+ await a.rejects(sponsorCheck(b,saved.trusted,p.batch,21),/turnout/);
+});
+test("agenda cannot supply trust or silently change order, budget or minimum",async()=>{
+ const {pin}=await fixture(),pre=agendaFor(r,pin),trust=await mandate(r,pin);
+ for(const change of [{minimum:1},{count:1},{budget:r.budget+1},{addresses:[...r.addresses].reverse()},{signer:"a".repeat(64)}])
+   await a.rejects(checkAgenda({...pre,...change},trust,1));
+ for(const n of [0,1.1,101,NaN])await a.rejects(checkAgenda(pre,trust,n));
+ await a.rejects(checkAgenda(pre,"",1));
+});
+test("agenda survives file handoff and rejects duplicate keys", async()=>{
+ const {parseCanonical}=require("./engine"),{pin}=await fixture();
+ const text=JSON.stringify(agendaFor(r,pin),null,2);
+ await checkAgenda(parseCanonical(text),await mandate(r,pin),20);
+ a.throws(()=>parseCanonical(text.replace("{",'{"budget":1,')),/Ambiguous/);
+});

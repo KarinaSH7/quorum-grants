@@ -15,7 +15,7 @@ Scope: internal review and functional tests of a testnet prototype. No independe
 
 ## Reproduce without credentials
 
-1. Use Node 26.15.1 or a supported patched release. Run `node --test test.js`. All 37 cases passed in this review.
+1. Use Node 26.15.1 or a supported patched release. Run `node --test test.js`. All 41 cases passed in this review.
 2. Use `node audit.js fixtures/three.json "$(cat fixtures/three.txt)"` to verify a public example. The included fingerprint is for demonstration only. Production reviewers must obtain the original independently.
 3. Optional SDK check: install `npm install --ignore-scripts --no-save --package-lock=false @zcashlabs/zcash.js@2.0.1` in a disposable copy and run `node checks/sdk.mjs`. It checks recipients and exact amounts in the published samples using testnet codecs at a fixed context height. It does not sync, decode a transaction or assert network acceptance.
 4. Optional scanner test: with NumPy and OpenCV 4.11 installed, run `python3 checks/scan.py`. It checks the actual QR modules rasterized at four pixels per module against each URI. The tests are for digital readability.
@@ -49,3 +49,9 @@ Run node checks/independent.mjs fixtures/three.json "$(cat fixtures/three.sponso
 ## v5 review
 
 The sponsor form clears the minimum and code on file changes and requires both for imported records. Inputs are checked without silent truncation. Late mismatch details are discarded if the request has already changed. Equal-total redistribution by one zatoshi is tested separately from a changed total. The two visualizations of voting impact are hidden during an open supervised vote. Only the display theme is stored across sessions. A local admin can still inspect in-memory data. The medallion is embedded as a data image. The standalone CSP denies outbound connections. This review covers the project files, not the host infrastructure.
+
+## v6 review
+
+In independent mode sponsor inputs now survive record selection. The agenda contains identifiers, project names, budget, addresses and signer fingerprint. It cannot set a minimum or act as its own trust anchor. The sponsor must supply the separate code and turnout floor. The verifier checks the agenda against the code before showing the confirmation. Once confirmed, the in-memory policy is used on each check until leaving the view. Local rehearsal still clears its self-supplied values on external file import. This is a UI guard on a trusted device. It cannot enforce a binding policy on another computer or prove voter eligibility.
+
+Browser checks included the sample ballot, signing, same-total redistribution, exact restoration, duplicate simulation and independent agenda plus record import. These checks cover local requests only. No proof of payment or on-chain finality is asserted.

@@ -267,7 +267,7 @@ if (typeof module !== "undefined") module.exports.stress = stress;
 
 // Export format is canonical JSON with insignificant whitespace allowed.
 // Comparing against serialization rejects duplicate keys and ambiguous number encodings.
-function parseRecord(text) {
+function parseCanonical(text) {
   check(
     typeof text === "string" && utf(text).length < 32768,
     "Record too large.",
@@ -280,6 +280,10 @@ function parseRecord(text) {
     compact === JSON.stringify(rec),
     "Use an unmodified export. Ambiguous JSON.",
   );
+  return rec;
+}
+function parseRecord(text) {
+  const rec=parseCanonical(text);
   exact(rec, "bundle uri");
   check(
     typeof rec.uri === "string" &&
@@ -356,3 +360,24 @@ function shiftOne(uri) {
   return "zcash:?" + q;
 }
 if (typeof module !== "undefined") module.exports.shiftOne = shiftOne;
+
+// A public agenda has no turnout, private keys, ballots, passes or payout URI.
+function agendaFor(round, signer) {
+  validate(round);
+  check(typeof signer==="string" && /^[a-f0-9]{64}$/.test(signer),"Invalid signer.");
+  const {v,id,title,budget,names,addresses}=round;
+  return {v,id,title,budget,names:[...names],addresses:[...addresses],signer};
+}
+async function checkAgenda(agenda, trusted, minimum) {
+  exact(agenda,"v id title budget names addresses signer");
+  const {signer,...terms}=agenda;
+  const round={...terms,count:0,totals:[0,0,0]};
+  const snapshot=agendaFor(round,signer);
+  check(Number.isInteger(minimum)&&minimum>0&&minimum<=100,"Set the minimum turnout first.");
+  check(trusted===await mandate(snapshotToRound(snapshot),signer),"Agenda does not match the separate sponsor code.");
+  return {agenda:snapshot,trusted,minimum};
+}
+function snapshotToRound({signer,...terms}) {
+  return {...terms,count:0,totals:[0,0,0]};
+}
+if(typeof module!=="undefined") Object.assign(module.exports,{agendaFor,checkAgenda,parseCanonical});

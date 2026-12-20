@@ -1,0 +1,17 @@
+{
+  "v": 2,
+  "id": "702892cb-5e8d-4b59-9e3f-991981dac4e8",
+  "title": "Payment rehearsal",
+  "budget": 10000000,
+  "names": [
+    "Solar Loom",
+    "Open Orchard",
+    "Field Notes"
+  ],
+  "addresses": [
+    "ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez",
+    "ztestsapling1n65uaftvs2g7075q2x2a04shfk066u3lldzxsrprfrqtzxnhc9ps73v4lhx4l9yfxj46sl0q90k",
+    "ztestsapling1z7rejlpsa98s2rrrfkwmaxu53e4ue0ulcrw0h4x5g8jl04tak0d3mm47vdtahatqrlkngljzurf"
+  ],
+  "signer": "e0a30933718580e07436cdc728824533c0bd4bc483db7bb562a0243beca3f93d"
+}

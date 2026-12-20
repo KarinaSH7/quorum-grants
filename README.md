@@ -8,7 +8,7 @@ A grant committee votes for three projects. Someone later substitutes one recipi
 
 ## Verify the demo in under a minute
 
-Select **Close & sign → Sign decision → Open verifier → Verify signature & payments**. Run **Simulate batch** twice. The second attempt is blocked. Select **Swap address** to see why matching the total alone is insufficient. Rehearsals run entirely in memory and never transmit funds. For independent verification, import fixtures/three.json in a fresh Verifier tab and paste fixtures/three.sponsor. Set minimum ballots to the signed count, then increase it by one and verify again. The QR disappears. See [review and reproducible checks](SECURITY.md).
+Select **Close & sign → Sign decision → Check payment → Verify signature & payments**. Run **Simulate batch** twice. The second attempt is blocked. Select **Swap address** to see why matching the total alone is insufficient. Rehearsals run entirely in memory and never transmit funds. For independent verification, import fixtures/three.json in a fresh Verifier tab and paste fixtures/three.sponsor. Set minimum ballots to the signed count, then increase it by one and verify again. The QR disappears. See [review and reproducible checks](SECURITY.md).
 
 | Test case | Distribution in TAZ | Expected result |
 | --- | --- | --- |
@@ -20,13 +20,13 @@ Select **Close & sign → Sign decision → Open verifier → Verify signature &
 Open dist/index.html in a recent desktop browser with Web Crypto. No login, install, server or funds required. Alternatively run python3 -m http.server 8791 --bind 127.0.0.1 -d dist and visit http://127.0.0.1:8791. A refresh clears the session. No external assets. Rebuild with python3 build.py (Python 3.10+). Node 26.15.1 runs tests and CLI with no package install.
 
 ## Reproduce the demo
-1. The sample has 20 simulated ballots. The ring around the Quorum emblem shows the budget shares. In supervised voting the ring stays neutral until closing. Click What if one more person voted? The runner-up needs at least three extra ballots to take the lead.
+1. The sample has 20 simulated ballots. Choose an island for project details or Allocation for the full breakdown. Supervised totals stay hidden until closing. Click Test a vote. The runner-up needs at least three extra ballots to take the lead.
 2. Cast a ballot with all ten points on Field Notes. Totals become 92, 68 and 50. Expect 0.54761905, 0.40476190 and 0.29761905 TAZ, totaling exactly 1.25 before wallet fees.
 3. Save the sponsor code via Sponsor code before the first vote in a real round. Close & sign, export the decision, then open the verifier. Verify to enable a ZIP 321 batch and individual QR codes.
 4. Swap address. The total stays the same and wallet export locks. Move 1 zatoshi shifts one unit between two outputs without changing the total. Expect two named differences and no wallet QR. Alter amount changes the total by one zatoshi. Restore and verify. The original request works again. Do not pay the sample addresses.
 5. Independent check: use Verifier in a fresh copy. Import the JSON, paste the separately trusted sponsor code and verify. Or run node checks/independent.mjs record.json SPONSOR_CODE 21 after installing the reviewer dependencies. A mismatched fingerprint or edited record fails.
 6. For a real supervised rehearsal use New round. Enter three distinct testnet Sapling addresses, 1–100 voters and a budget. Keep the organizer code separate from the voter passes. Save the code, passes and sponsor code before closing the kit. Give one pass to each eligible voter. Reuse should fail. The totals stay hidden in the main panel until close. Organizer supervises this device and controls closing.
-7. Run node --test test.js. Expected 37 passes. No online calls. Includes 10,000 budget checks, key restrictions, replay, invalid inputs, memo binding, wrong signer, changed tallies, QR generation and tampering.
+7. Run node --test test.js. Expected 41 passes. No online calls. Includes 10,000 budget checks, key restrictions, replay, invalid inputs, memo binding, wrong signer, changed tallies, QR generation and tampering.
 
 ## Zcash integration
 [ZIP 321](https://zips.z.cash/zip-0321) testnet payment requests with shielded Sapling recipients. A batch uses contiguous indexed outputs with an address, exact amount and unpadded base64url memo per recipient. Zero allocations are skipped. Single requests support wallets without batch support. Choose one mode only. Memo `Q2:<SHA-256 of the decision JSON>:<1-based project slot>` associates each payment with the signed record. Public examples come from ZIP 321 and the zcash_address / zip321 Rust documentation, with the third payload re-encoded using testnet HRP. Examples are test fixtures only. No mainnet. Address validation checks format, padding and Bech32 checksum, not curve validity, ownership or wallet acceptance.
@@ -58,11 +58,19 @@ For a second calculation with no Quorum module imports, use the [standalone veri
 
 - Project license for original work — all rights reserved, with permission for hackathon review and evaluation. Third-party components retain their own licenses.
 - Repository — https://github.com/KarinaSH7/quorum-grants
-- Release — Quorum v5. Use the exact commit listed in the submission form.
+- Release — Quorum v6. Use the exact commit listed in the submission form.
 - Demo — provided separately in the Telegram submission. The local walkthrough above reproduces it without a video.
 - App — open [dist/index.html](dist/index.html) locally. [Public app](https://quorum-grants.slimsole1.chatgpt.site/). The offline build works without the hosting service.
-- Prior work — the implementation began during Build Weekend. The optional separate SDK check uses the version pinned in checks/package-lock.json. The earlier v4 walkthrough uses synthesized narration. The v5 review steps above cover the current release.
+- Prior work — the implementation began during Build Weekend. The optional separate SDK check uses the version pinned in checks/package-lock.json. The English demo uses synthetic narration and captures of the running mobile layout in an animated phone frame.
 
 ## Visual assets and privacy
 
-The custom Quorum medallion is an illustration, not a token or a wallet balance. It was rendered in Blender 5.3 from assets/coin.py. The checked-in WebP is embedded by build.py. No Blender installation is needed to run or rebuild the HTML. To regenerate the image optionally, run `blender --background --factory-startup --python coin.py` from assets. The motion respects reduced-motion settings. The sample ballot shows the exact payout changes for each project before you submit. The supervised round does not expose this preview.
+The three interactive islands are original Blender 5.3 renders embedded in the HTML. From assets, use `blender --background --factory-startup --python islands.py` to regenerate them optionally. A procedural landscape and separate depth layers respond to pointer movement. Reduced motion is supported. The sample ballot previews payout changes. Supervised rounds hide this preview.
+
+## Independent sponsor walkthrough
+
+1. Before voting, use Sponsor code to export a public agenda. Send the sponsor code separately via a trusted channel. Keep organizer credentials and voter passes private.
+2. In a fresh Verifier, paste the pre-vote code and set the minimum turnout. For a reproducible example use the contents of fixtures/three.sponsor and 20 ballots.
+3. Expand Before voting and load fixtures/three.agenda.json. Review terms, check addresses independently, and lock for this review.
+4. Import fixtures/three.json under Signed record. Verify the 0.1 TAZ result. Move 1 zatoshi to see two discrepancies. No wallet request remains available.
+5. The lock lasts only in this verifier view. If you leave it, repeat from your separately saved materials. Public fixtures demonstrate consistency only. They cannot authenticate the sender.
